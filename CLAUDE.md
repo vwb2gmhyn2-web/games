@@ -8,3 +8,4 @@ GitHub Pages が gh-pages ブランチを公開する。中身は main と同じ
 - 見た目を変えたら `node thumbs.js <名前>` で画像を撮り直す
 - 結果画面のXボタンは `id="tweet"`、コピーは `id="copy"` と `data-t`。ゲームのURLは build.py が付ける
 - 公開リポジトリなので、メールアドレスや鍵などの個人情報を入れない。コミットの作者にも本物のメールアドレスを使わない
+- 持ち主の claude.ai サイドバーに「ゲーム一覧」アーティファクト (slug: acb37d1f-2431-4e44-87b9-e91dc3e749d9) をピン留めしてある。ゲームを追加したら `python3 pin.py <出力先>` で作り直し、同じ slug に publish_files で更新する
