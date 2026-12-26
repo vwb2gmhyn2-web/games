@@ -11,4 +11,5 @@ python3 build.py "$url"
 git add -A
 git diff --cached --quiet || git commit -q -m "${1:-ゲームを更新}"
 git push -u origin main
+git push origin main:gh-pages  # GitHub Pages は gh-pages を公開する
 echo "公開先: $url (反映まで1〜2分)"
