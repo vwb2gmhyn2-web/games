@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>通せんぼ1on1</title>
+<!--
+# 素材の出典
+
+- 人体・体型・肌・目・眉・まつげ・靴: MakeHuman の標準素材（CC0）。`tools/build-people.js` と `tools/build-tex.ps1` で変換。
+- 人の動き: CMU Graphics Lab Motion Capture Database（mocap.cs.cmu.edu）。BVH版は una-dinosauria/cmu-mocap から取得し、`tools/build-motion.py` で変換。The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- 木の床の画像: Poly Haven（CC0）。
+- 3Dの描画: three.js r128（MIT）。cdnjs から読み込む。
+- 書体: Dela Gothic One、M PLUS 1p（SIL Open Font License）。Google Fonts から読み込む。
+- 遊びの手本: SHUTOUT（https://playshutout.com/）。コード・絵・音は使っていない。
+
+-->
 <meta name="claude:search" content="守備だけをする1対1のバスケットボールゲーム。左右に動いて相手の正面に立ち、ブロックやスティールで止める。夜のアリーナを3Dで描いた、スマホとPCで遊べる短いアクションゲーム。何人続けて止められるかを競う。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;700&display=swap" rel="stylesheet">
@@ -543,15 +554,21 @@ function perform(m, p, dt) {
   if (dt > 0) { for (let b = 0; b < 19; b++) { settle(st.off[b], st.vel[b], K, dt); P.q[b].premultiply(fromVec(st.off[b], q1)); } settle(st.offH, st.velH, K, dt); } P.h.add(st.offH);
   // 足。着いているあいだは動かさない。ずれたら、すべらせずに踏み直す
   const goal = P.foot.map((f, i) => {
-    const F = st.foot[i], wx = p.x + f.x * c + f.z * s, wz = p.z - f.x * s + f.z * c, lift = p.lift || 0, on = P.on[i] && lift < .02; if (!prev) { F.x = wx; F.z = wz; F.y = f.y; F.on = false; F.o.set(0, 0, 0); F.v.set(0, 0, 0); F.step = 0; }
-    const free = () => { F.on = false; F.o.set(F.x - wx, 0, F.z - wz); F.v.set(0, 0, 0); F.step = F.o.length(); };
-    if (cut && prev && !F.on) free(); if (F.on && (!on || Math.hypot(wx - F.lx, wz - F.lz) > .3)) free(); else if (on && !F.on && F.o.length() < .035) { F.on = true; F.lx = F.x; F.lz = F.z; }
-    if (F.on) { F.x = F.lx; F.z = F.lz; } else { if (dt > 0) settle(F.o, F.v, 17, dt); F.x = wx + F.o.x; F.z = wz + F.o.z; }
+    const F = st.foot[i], wx = p.x + f.x * c + f.z * s, wz = p.z - f.x * s + f.z * c, lift = p.lift || 0, on = P.on[i] && lift < .02; if (!prev) { F.x = wx; F.z = wz; F.y = f.y; F.on = false; F.k = 1; }
+    // 踏み替え。上げる、運ぶ、下ろす、の順。床に着いたまま横へは動かさない
+    const free = () => { const down = F.y < .03 + lift; F.on = false; F.from = down && (on || cut) ? [F.x, F.z] : null; F.gap = [F.x - wx, F.z - wz]; F.k = 0; F.far = Math.hypot(F.x - wx, F.z - wz); F.T = .15 + Math.min(.1, F.far * .2); };
+    if (cut && prev && !F.on) free(); if (F.on && (!on || Math.hypot(wx - F.lx, wz - F.lz) > .3)) free();
     if (p.step) { // ステップバック。前の足で床を押し、後ろの足から着く
-      const S = p.step, lead = S.lead === i, a0 = lead ? .17 : .02, a1 = lead ? .47 : .35, k = Math.max(0, Math.min(1, (S.t - a0) / (a1 - a0))), e = k * k * (3 - 2 * k); if (!F.s) F.s = [F.x, F.z];
-      const ex = S.x + f.x * c + f.z * s, ez = S.z - f.x * s + f.z * c; F.x = F.s[0] + (ex - F.s[0]) * e; F.z = F.s[1] + (ez - F.s[1]) * e; F.on = k <= 0 || k >= 1; F.lx = F.x; F.lz = F.z; F.o.set(0, 0, 0); F.v.set(0, 0, 0); F.step = 0; F.y = Math.sin(k * Math.PI) * (lead ? .13 : .1); const [lx, lz] = loc(F.x - p.x, F.z - p.z); return vec(lx, F.y, lz);
+      const S = p.step, lead = S.lead === i, a0 = lead ? .17 : .02, a1 = lead ? .47 : .35, k = Math.max(0, Math.min(1, (S.t - a0) / (a1 - a0))), u = Math.max(0, Math.min(1, (k - .16) / .68)), e = u * u * (3 - 2 * u); if (!F.s) { F.s = [F.x, F.z]; F.e = null; }
+      const [ex, ez] = F.e || [S.x + f.x * c + f.z * s, S.z - f.x * s + f.z * c]; if (u >= 1) F.e = [ex, ez]; F.x = F.s[0] + (ex - F.s[0]) * e; F.z = F.s[1] + (ez - F.s[1]) * e; F.on = k <= 0 || k >= 1; F.lx = F.x; F.lz = F.z; F.k = 1; F.y = Math.sin(k * Math.PI) * (lead ? .13 : .1); const [lx, lz] = loc(F.x - p.x, F.z - p.z); return vec(lx, F.y, lz);
     } F.s = null;
-    const left = F.on || !F.step ? 0 : F.o.length() / F.step, hop = F.step > .05 ? Math.min(.1, F.step * .32) * Math.sin(Math.PI * Math.min(1, left)) : 0; F.y += ((F.on ? 0 : Math.max(0, f.y, hop)) + lift - F.y) * (1 - Math.exp(-dt * 34)); const [lx, lz] = loc(F.x - p.x, F.z - p.z); return vec(lx, F.y, lz);
+    const vw = dt > 0 && F.wx !== undefined ? Math.hypot(wx - F.wx, wz - F.wz) / dt : 0; F.wx = wx; F.wz = wz; let y = f.y;
+    if (F.on) { F.x = F.lx; F.z = F.lz; y = 0; }
+    else if (F.k < 1) { F.k = Math.min(1, F.k + dt / F.T); const u = Math.max(0, Math.min(1, (F.k - .2) / .62)), e = u * u * (3 - 2 * u); if (F.from) { F.x = F.from[0] + (wx - F.from[0]) * e; F.z = F.from[1] + (wz - F.from[1]) * e; } else { const h = 1 - F.k * F.k * (3 - 2 * F.k); F.x = wx + F.gap[0] * h; F.z = wz + F.gap[1] * h; } // 浮いている足は、振りを止めずに少しずつ合わせる
+      y = Math.max(f.y, Math.min(.11, .035 + F.far * .22) * Math.sin(Math.PI * F.k)); if (!on) y = Math.max(y, Math.min(.06, vw * .045)); else if (u >= 1) F.k = 1; }
+    else { F.x = wx; F.z = wz; if (!on) y = Math.max(f.y, Math.min(.06, vw * .045)); }
+    if (on && !F.on && F.k >= 1) { F.on = true; F.lx = F.x; F.lz = F.z; }
+    F.y += (Math.max(0, y) + lift - F.y) * (1 - Math.exp(-dt * 45)); const [lx, lz] = loc(F.x - p.x, F.z - p.z); return vec(lx, F.y, lz);
   });
   if (dt > 0 && prev) goal.forEach((q, i) => { st.foot[i].lv = [(q.x - prev.foot[i].x) / dt, (q.z - prev.foot[i].z) / dt].map(x => Math.max(-5, Math.min(5, x))); });
   st.low += ((p.low || 0) - st.low) * (1 - Math.exp(-dt * 6)); const mid = P.h.clone(); mid.y += (p.lift || 0) - st.low;
