@@ -467,10 +467,11 @@ function attacker(P) {
     if (d.jump > .62) { d.jump = -1; d.slow = .12; } }
   const k = Math.min(1, 20 * DT);
   d.vx += (vx - d.vx) * k; d.vq += (vq - d.vq) * k;
-  d.x = clamp(d.x + d.vx * DT, -6.8, 6.8); d.q = clamp(d.q + d.vq * DT, .35, 9.4);
+  d.x = clamp(d.x + d.vx * DT, -6.8, 6.8); d.q = clamp(d.q + d.vq * DT, .35, 9.4); if (d.q <= .35 && d.vq < 0) d.vq = 0;
   // 体は重ならない
   const n = gapOf(P);
-  if (n < .66) { const m = (.66 - n) / (n || 1); d.x += (d.x - a.x) * m; d.q += (d.q - a.q) * m; }
+  if (n < .66) { const m = (.66 - n) / (n || 1); d.x += (d.x - a.x) * m; d.q += (d.q - a.q) * m;
+    if (d.q < .35) { d.q = .35; d.vq = Math.max(0, d.vq); d.x = a.x + (d.x < a.x ? -1 : 1) * Math.sqrt(Math.max(0, .66 * .66 - (d.q - a.q) ** 2)); } } // リングの裏へは押しこまれず、横へよける
 }
 function step(P, input) {
   P.events = [];
@@ -918,7 +919,8 @@ function setFoe(f) {
   if (foe) dropMan(foe); const id = f.id, who = WHO[id], hc = HAIRC[who], c = new THREE.Color(f.col), light = c.r * .3 + c.g * .59 + c.b * .11 > .62;
   foe = makeMan({ who, hair: HAIRS[HAIRN[id]], hairColor: hc[(id * 3 + (id >> 2)) % hc.length], body: f.col, trim: light ? '#1b1c22' : '#f3efe4', no: f.no, team: 'OFFENSE', name: f.name, sleeve: id % 3 === 1, band: id % 5 === 0 || id === 28, gear: id % 4 === 3 ? f.col : id % 7 === 2 ? '#c8402a' : id % 7 === 5 ? '#f3efe4' : '#16171b', brow: id % 2 ? 'brow' : 'brow2', shoe: ['#ffffff', '#d8d8de', '#ffe9e2', '#8d94a3', '#f2d24a'][id % 5], size: f.size });
   foe.form = SHOTS[id % 3];
-}function resetView() { fly = null; side = 1; }
+}const NEAR = [2.8, 3.8]; // カメラの近さ [横長, 縦長]
+function resetView() { fly = null; side = 1; }
 function startFly(P) {
   const r = P.result, from = lastBall.clone(); side = P.a.x > 0 ? 1 : -1;
   if (r.type === 'score' || r.type === 'miss') fly = { t: 0, from, kind: r.type, time: FIN[P.a.style]?.slam ? .09 : .55 + Math.hypot(P.a.x, P.a.q) * .075, bank: ['layup', 'put', 'euro', 'clutch'].includes(P.a.style), high: FIN[P.a.style]?.slam ? 0 : ['scoop', 'roll', 'reverse'].includes(P.a.style) ? .42 : P.a.style === 'float' ? 1.7 : P.a.style === 'hook' ? 1.35 : 1, off: (P.a.x > 0 ? -1 : 1) * .24, hit: false };
@@ -1030,7 +1032,7 @@ function drawView(P, dt, real) {
   else if (me.after > .5) { my.tag = 'stand'; if (P.result.stop) { my.arm = [{ to: [.34, 2.02, .12], palm: [-.3, 0, 1], dir: [.1, 1, 0], quick: 9 }, { to: [-.36, 1.98, .1], palm: [.3, 0, 1], dir: [-.1, 1, 0], quick: 8 }]; my.look = t4.set(d.x, 2.4, dz + 4); } else my.look = t4.set(d.x + Math.sin(me.yaw) * 1.5, .3, dz + Math.cos(me.yaw) * 1.5); }
   if (done) { me.yaw0 = me.yaw0 ?? me.yaw; my.yaw = me.yaw0; } else me.yaw0 = undefined;
   if (done && d.jump >= 0) d.jump = d.jump + dt > .75 ? -1 : d.jump + dt;
-  follow(me, my.x, my.z, my.vx, my.vz, dt); my.x = me.sx; my.z = me.sz; my.vx = me.svx; my.vz = me.svz;
+  if (my.z > 0) { my.z = 0; my.vz = Math.min(0, my.vz); } follow(me, my.x, my.z, my.vx, my.vz, dt); my.x = me.sx; my.z = me.sz; my.vx = me.svx; my.vz = me.svz;
   perform(me, my, dt); me.x = my.x; me.z = my.z;
   if (net.userData.t > 0) { net.userData.t -= dt; net.scale.set(1 + Math.sin(net.userData.t * 20) * .12, 1 + Math.sin(net.userData.t * 22) * .28, 1); } else net.scale.set(1, 1, 1);
   if (crowd) { const u = crowd.material.userData.u, hot = done && (P.result.stop || P.result.type === 'score') ? P.result.stop ? 1 : .35 : 0; u.uT.value += real * (calm ? .2 : 1); u.uUp.value += (hot - u.uUp.value) * Math.min(1, real * 4); }
@@ -1042,11 +1044,16 @@ function drawView(P, dt, real) {
   else if (done && fly?.swat) { const k = Math.min(1, fly.t / .8); cp = vec(fly.from.x - fly.dir.x * 1.5 + (me.x - fly.from.x) * 2.2, 1.75, fly.from.z - fly.dir.z * 1.5 + (me.z - fly.from.z) * 2.2 + .6); cl = vec(fly.from.x, 2.05, fly.from.z).lerp(t1.set(ball.position.x, Math.max(1, ball.position.y), ball.position.z), k * .55); }
   else if (done) { cp = vec(mx + side * 2.3, 1.25, Math.max(dz, az) + 2.5); cl = vec(mx, 1.4, mz); }
   else { // 規則と同じ向き（P.view）で見るので、左右は入れかわらない
-    const c = Math.cos(P.view), s = Math.sin(P.view), lat = o => o.x * c - o.q * s, dep = o => o.x * s + o.q * c, at = (l, r, y) => vec(l * c + r * s, y, l * s - r * c), n = Math.min(dep(a), dep(d));
+    const c = Math.cos(P.view), s = Math.sin(P.view), lat = o => o.x * c - o.q * s, dep = o => o.x * s + o.q * c, at = (l, r, y) => vec(l * c + r * s, y, l * s - r * c), n = Math.min(dep(a), dep(d)), wide = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, near = tall ? NEAR[1] : NEAR[0], B = Math.max(near, Math.min(near + 3, (Math.abs(lat(a) - lat(d)) + (tall ? 1.6 : 1.25)) / 2 / wide)), low = near / (tall ? 4.9 : 3.7); // ふだんは近くから見て、2人が離れたら、その分だけ引く
     const L = act === 'layup' ? Math.min(1, a.t / .3) : 0, mix = (p, q) => p + (q - p) * L; // ゴール近くでは、向きは変えずに、相手とリングが入るように寄せる
-    cp = at(mix(lat(d) * .62 + lat(a) * .12 - 2, lat(a) * .55 + lat(d) * .2 - .7), Math.max(n - (tall ? 4.9 : 3.7), mix(-2.4, -2.75)), mix(2.8, 2.45)); cl = at(mix(lat(d) * .35 + lat(a) * .5, lat(a) * .65 + lat(d) * .15), Math.max(dep(a), dep(d)) + mix(.5, .9), mix(tall ? .85 : 1.12, 2)); }
+    cp = at(mix(lat(d) * (tall ? .6 : .75) + lat(a) * (tall ? .35 : .1) - (tall ? 1.7 : 2) * low, lat(a) * .55 + lat(d) * .2 - .7), Math.max(n - B, mix(-2.4, -2.75)), mix(1.35 + 1.45 * low, 2.45)); cl = at(mix(lat(d) * .45 + lat(a) * .5, lat(a) * .65 + lat(d) * .15), Math.max(dep(a), dep(d)) + mix(.5, .9), mix(tall ? .85 : .98, 2)); }
   if (!done) cam.cut = false; else if (!cam.cut) { cam.cut = true; if (act === 'layup' && P.result.type !== 'block') { cam.p.copy(cp); cam.l.copy(cl); } } // ゴール近くの決まりぎわは、横からの画面へ切りかえる
-  const k = 1 - Math.exp(-real * (done ? 3.4 : 7)); cam.p.lerp(cp, k); cam.l.lerp(cl, k); cam.shake = Math.max(0, cam.shake - real * 2.4); camera.position.copy(cam.p);
+  const k = 1 - Math.exp(-real * (done ? 3.4 : 7)); cam.p.lerp(cp, k); cam.l.lerp(cl, k);
+  if (!done) { // 自分の選手は、かならず画面の中に入れる
+    const dx = cam.l.x - cam.p.x, dz = cam.l.z - cam.p.z, r = Math.hypot(dx, dz), now = Math.atan2(dx, -dz), to = Math.atan2(me.x - cam.p.x, cam.p.z - me.z), far = Math.hypot(me.x - cam.p.x, me.z - cam.p.z), lim = Math.max(.05, Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) - .42 / Math.max(1, far)), off = Math.atan2(Math.sin(to - now), Math.cos(to - now)), most = 7 * real, turn = Math.max(-most, Math.min(most, off > lim ? off - lim : off < -lim ? off + lim : 0));
+    if (turn) { cam.l.x = cam.p.x + Math.sin(now + turn) * r; cam.l.z = cam.p.z - Math.cos(now + turn) * r; }
+  }
+  cam.shake = Math.max(0, cam.shake - real * 2.4); camera.position.copy(cam.p);
   if (!calm) { const n = cam.shake * .09; camera.position.x += (Math.random() - .5) * n; camera.position.y += (Math.random() - .5) * n; }
   camera.lookAt(cam.l); renderAll(); if (typeof mode !== 'undefined' && (mode === 'intro' || mode === 'live' || mode === 'after')) watchSpeed();
 }
