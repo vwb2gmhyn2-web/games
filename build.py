@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """src/<名前>/index.html を全部まとめて公開用ページにする。
 使い方: python3 build.py https://ユーザー名.github.io/リポジトリ名/"""
-import html, pathlib, re, sys
+import html, pathlib, re, shutil, sys
 root = pathlib.Path(__file__).resolve().parent
 base = (sys.argv[1] if len(sys.argv) > 1 else '').rstrip('/') + '/'
 if not base.startswith('https://'):
@@ -26,7 +26,9 @@ for n in names:
     s = re.sub(r'<meta name="claude:search"[^>]*>\n?', '', s)
     i = s.index('</head>'); s = s[:i] + meta(title, desc, f'{base}{n}/', f'{base}thumbs/{n}.jpg' if thumb else '') + s[i:]
     i = s.rindex('</body>'); s = s[:i] + SHARE + s[i:]
-    (root / n).mkdir(exist_ok=True); (root / n / 'index.html').write_text(s)
+    if (root / n).exists(): shutil.rmtree(root / n)
+    shutil.copytree(root / 'src' / n, root / n)  # 何ページもあるゲームは、ほかのファイルもそのまま写す
+    (root / n / 'index.html').write_text(s)
     img = f'<img src="thumbs/{n}.jpg" alt="" width="1200" height="630">' if thumb else ''
     cards.append(f'<li><a href="{n}/">{img}<h2>{html.escape(title)}</h2><p>{html.escape(desc)}</p></a></li>')
 first = f'{base}thumbs/{names[0]}.jpg' if names else ''
