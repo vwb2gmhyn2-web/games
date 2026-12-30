@@ -8,13 +8,13 @@
 - 人の動き: CMU Graphics Lab Motion Capture Database（mocap.cs.cmu.edu）。BVH版は una-dinosauria/cmu-mocap から取得し、`tools/build-motion.py` で変換。The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. スピン、レッグスルー、クロスオーバーなど19本は体の通り道ごと使う（js/takes.js）。ゴール近くの技（レイアップ、スクープ、フィンガーロール、リバース、ユーロ、ダンク3種、ダブルクラッチ、フック、フローター、パワーレイアップ）は、レイアップ・走り跳び・高い所をつかむ跳躍などの記録（124_06、49_04、49_05、127_25、127_26、131_07、14_09、86_14、91_51）で体と足を動かし、球を持つ手の通り道だけ自作。跳ぶ高さは足している。
 - 木の床の画像: Poly Haven（CC0）。
 - 3Dの描画: three.js r128（MIT）。cdnjs から読み込む。
-- 書体: Dela Gothic One、M PLUS 1p（SIL Open Font License）。Google Fonts から読み込む。
+- 書体: Anton、Dela Gothic One、M PLUS 1p（SIL Open Font License）。Google Fonts から読み込む。
 - 遊びの手本: SHUTOUT（https://playshutout.com/）。コード・絵・音は使っていない。
 
 -->
 <meta name="claude:search" content="守備だけをする1対1のバスケットボールゲーム。左右に動いて相手の正面に立ち、ブロックやスティールで止める。夜のアリーナを3Dで描いた、スマホとPCで遊べる短いアクションゲーム。何人続けて止められるかを競う。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;700&display=swap" rel="stylesheet">
 <style>:root{color-scheme:dark;--ink:#10131c;--paper:#fff3dc;--red:#d8432f;--gold:#ffd23f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -49,7 +49,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #word{position:absolute;top:19%;left:0;right:0;text-align:center;font-size:clamp(28px,7vw,48px);opacity:0;text-shadow:0 3px 0 var(--ink),0 0 14px #10131c}
 #word.on{opacity:1;animation:pop .16s ease-out}#word.small{font-size:23px}#word.good{color:#fff}#word.gold{color:var(--gold)}#word.big{font-size:clamp(38px,10vw,76px)}#word.bad{color:#ffb09c}
 @keyframes pop{from{transform:scale(1.5);opacity:0}}
-#why,#chance{position:absolute;left:0;right:0;text-align:center;text-shadow:0 1px 5px #000;font-size:19px}#why{top:34%;white-space:pre-line;word-break:keep-all;line-break:strict;line-height:1.6;padding:0 14px;font-size:17px}#chance{top:20%;font-size:26px}
 #intro{position:absolute;left:max(16px,5vw);top:92px;pointer-events:auto;cursor:pointer;background:#10131ce0;border-radius:8px;padding:14px 20px;max-width:min(88vw,380px)}
 #foeName{font-size:44px}#foeMove{color:var(--gold)}
 #pad{position:absolute;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
@@ -69,7 +68,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     <b id="clock">14</b>
     <button id="pause">休む</button>
   </div>
-  <div id="word" role="status"></div><p id="chance" hidden></p><p id="why"></p>
+  <div id="word" role="status"></div>
   <div id="intro"><span id="foeNo"></span><h2 id="foeName"></h2><p id="foeRole"></p><p id="foeMove"></p><p id="foeTip"></p></div>
   <div id="pad">
     <div><button data-k="left" aria-label="左へ"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></button><button data-k="right" aria-label="右へ"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></button></div>
@@ -471,7 +470,7 @@ function attacker(P) {
   // 体は重ならない
   const n = gapOf(P);
   if (n < .66) { const m = (.66 - n) / (n || 1); d.x += (d.x - a.x) * m; d.q += (d.q - a.q) * m;
-    if (d.q < .35) { d.q = .35; d.vq = Math.max(0, d.vq); d.x = a.x + (d.x < a.x ? -1 : 1) * Math.sqrt(Math.max(0, .66 * .66 - (d.q - a.q) ** 2)); } } // リングの裏へは押しこまれず、横へよける
+    if (d.q < .35) { d.q = .35; d.vq = Math.max(0, d.vq); const x0 = d.x; d.x += clamp(a.x + (d.x < a.x ? -1 : 1) * Math.sqrt(Math.max(0, .66 * .66 - (d.q - a.q) ** 2)) - d.x, -.09, .09); if ((d.x - x0) * d.vx < 0) d.vx = 0; } } // リングの裏へは押しこまれず、横へよける
 }
 function step(P, input) {
   P.events = [];
@@ -524,7 +523,7 @@ function stubble(who) {
   out.setAttribute('layer', new THREE.BufferAttribute(h, 1)); out.setIndex(index); return cache[key] = out;
 }
 /* 髪。頭の皮から毛束を1本ずつ生やし、つむじから流す。[頭頂の長さ, 横の長さ, 立ち具合, 乱れ, 本数] */
-const HAIR = { short01: [.04, .013, .3, .3, 1150], short02: [.066, .03, .16, .42, 1300], short04: [.045, .01, .6, .5, 1050] };
+const HAIR = { short01: [.034, .009, .35, .35, 2300], short02: [.05, .015, .22, .42, 2500], short04: [.04, .008, .6, .5, 2200] };
 function locks(who, style) {
   const key = style + who; if (cache[key]) return cache[key]; let seed = style.charCodeAt(6) * 31 + who; const rnd = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
   const [top, sideL, lift, mess, N] = HAIR[style], g = geo('body', who), p = g.attributes.position.array, nr = g.attributes.normal.array, T = [], sum = [], st = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; let total = 0;
@@ -535,11 +534,11 @@ function locks(who, style) {
     const r = rnd() * total; let lo = 0, hi = sum.length - 1; while (lo < hi) { const h = lo + hi >> 1; sum[h] < r ? lo = h + 1 : hi = h; } let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
     const [A, B, C] = T[lo], mixv = K => at(K, A).multiplyScalar(1 - u - v).addScaledVector(at(K, B), u).addScaledVector(at(K, C), v), o = mixv(p), n = mixv(nr).normalize(), up = st(1.80, 1.865, o.y), edge = st(0, .02, line(o.x, o.y, o.z));
     const L = (sideL + (top - sideL) * up) * (.7 + rnd() * .6) * (.45 + .55 * edge), flow = sub(o, crown); flow.addScaledVector(n, -flow.dot(n)).normalize(); if (style === 'short02') flow.x += .5 * up; if (style === 'short04') flow.z += .7 * up;
-    const d = n.clone().multiplyScalar(lift * (.35 + .65 * up) + .12).addScaledVector(flow, 1 - lift * .55 * up).add(vec(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(mess)).normalize(), w = (.0095 + rnd() * .007) * (.6 + .4 * up), R = o.distanceTo(mid), c = o.clone().addScaledVector(n, -.003), id = rnd(), b0 = pos.length / 3;
+    const d = n.clone().multiplyScalar(lift * (.35 + .65 * up) + .12).addScaledVector(flow, 1 - lift * .55 * up).add(vec(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(mess)).normalize(), w = (.0036 + rnd() * .0034) * (.6 + .4 * up), R = o.distanceTo(mid), c = o.clone().addScaledVector(n, -.003), id = rnd(), b0 = pos.length / 3;
     for (let k = 0; k <= S; k++) {
       const t = k / S, out = sub(c, mid).normalize(), sd = vec().crossVectors(d, out).normalize(), ww = w * (1 - t * t * .85);
-      for (const e of [-1, 0, 1]) { const x = c.clone().addScaledVector(sd, e * ww).addScaledVector(out, e ? 0 : ww * .55); pos.push(x.x, x.y, x.z); const nn = out.clone().multiplyScalar(.75).addScaledVector(sd, e * .75).addScaledVector(d, -.15).normalize(); nor.push(nn.x, nn.y, nn.z); str.push(e * .5 + .5, t, id); }
-      if (k < S) for (let e = 0; e < 2; e++) { const i = b0 + k * 3 + e; ix.push(i, i + 1, i + 3, i + 1, i + 4, i + 3); }
+      for (const e of [-1, 1]) { const x = c.clone().addScaledVector(sd, e * ww); pos.push(x.x, x.y, x.z); const nn = out.clone().multiplyScalar(.75).addScaledVector(sd, e * .75).addScaledVector(d, -.15).normalize(); nor.push(nn.x, nn.y, nn.z); str.push(e * .5 + .5, t, id); }
+      if (k < S) { const i = b0 + k * 2; ix.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
       c.addScaledVector(d, L / S); d.addScaledVector(vec(0, -1, 0), .24 * (1 - .35 * up)).addScaledVector(flow, .1).normalize(); const far = sub(c, mid), min = R + .004 + .008 * t; if (far.length() < min) c.copy(mid).addScaledVector(far.normalize(), min);
     }
   }
@@ -548,7 +547,7 @@ function locks(who, style) {
 }
 const GLSL = `
 varying vec3 vR; varying vec3 vRN;
-uniform vec3 uA, uB, uGear; uniform sampler2D uNo;
+uniform vec3 uA, uB, uGear, uWr, uWd; uniform float uBeard; uniform sampler2D uNo;
 float hash(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float noise(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -557,41 +556,48 @@ float shirt(vec3 p){ float x=abs(p.x), arm=mix(.218,.146,smoothstep(1.33,1.46,p.
 float line(vec3 p){ float h=mix(1.70,1.768,smoothstep(-.03,.035,p.z)); return p.y-mix(h,1.836-abs(p.x)*.16,smoothstep(.06,.125,p.z)); }
 `;
 // 肌は光が中を回るので、影の境目が赤くにじむ
-const SOFT = `float dotNL=dot(geometry.normal,directLight.direction); vec3 wrapS=vec3(.32,.14,.09); vec3 irradiance=clamp((vec3(dotNL)+wrapS)/(1.+wrapS),0.,1.)*directLight.color; dotNL=clamp(dotNL,0.,1.);`;
+const SOFT = `float dotNL=dot(geometry.normal,directLight.direction); vec3 wrapS=vec3(.17,.09,.065); vec3 irradiance=clamp((vec3(dotNL)+wrapS)/(1.+wrapS),0.,1.)*directLight.color; dotNL=clamp(dotNL,0.,1.); vec3 hard=dotNL*directLight.color*PI;`;
 const PAINT = {
   skin: `
     if ((vR.y>.96 && shirt(vR)>.042) || (vR.y>.625 && vR.y<1.05 && abs(vR.x)<.3) || vR.y<.13) discard;
     { vec3 h=vec3(abs(vR.x)-.18,vR.y-1.365,vR.z), n=vR-vec3(0.,1.555,.075); vAO=1.-.9*exp(-dot(h,h)*230.)-.55*exp(-dot(n,n)*420.); } // 脇とあごの下は光が届かない
-    diffuseColor.rgb*=.93+.14*noise(vR*420.);
-    diffuseColor.rgb=mix(diffuseColor.rgb,uB*.6+diffuseColor.rgb*.12,smoothstep(-.006,.012,line(vR))*step(1.68,vR.y)*uA.x);
+    gN=noise(vR*420.); diffuseColor.rgb*=.93+.14*gN;
+    diffuseColor.rgb=mix(diffuseColor.rgb,uB*.3+diffuseColor.rgb*.03,smoothstep(-.004,.03,line(vR)+.012*(gN-.5))*step(1.68,vR.y)*uA.x);
+    if (uBeard>0. && vR.y>1.58) { float dv=abs(vUv.y-.4826), lim=dv<.036?.886:mix(.903,.858,(dv-.036)/.095), b=smoothstep(lim-.004,lim+.01,vUv.x)*smoothstep(.972,.945,vUv.x)*smoothstep(.142,.125,dv); b*=smoothstep(.85,1.25,length(vec2((vUv.x-.909)/.0215,dv/.026))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.009,.008)+diffuseColor.rgb*.12,b*uBeard*(.55+.45*step(.42,hash(floor(vec3(vUv*900.,1.)))))); }
     if (vR.y<.27) diffuseColor.rgb=vec3(.78)*(vR.y>.255?.8:.93+.07*sin(atan(vR.z-.02,abs(vR.x)-.19)*46.));
-    if (vR.y>1.05 && ((uA.y>.5 && vR.x>.27 && vR.x<.5) || (uA.z>.5 && vR.x<-.475 && vR.x>-.515))) diffuseColor.rgb=uGear*(.94+.06*sin(vR.y*2600.));`,
+    if (vR.y>1.05 && ((uA.y>.5 && vR.x>.27 && vR.x<.5) || (uA.z>.5 && vR.x<-.3 && abs(dot(vR-uWr,uWd)+.034)<.02))) diffuseColor.rgb=uGear*(.94+.06*sin(vR.y*2600.));`,
   shoe: `if (vR.y>.118) diffuseColor.rgb=vec3(.78)*(.93+.07*sin(atan(vR.z-.02,abs(vR.x)-.2)*46.));`,
-  hair: `float cell=floor(vS.x*7.), hh=hash(vec3(cell,vS.z*91.,3.)); if (vS.y>1.-.55*hh*hh || (vS.y>.55 && hash(vec3(cell,vS.z*37.,9.))<.25)) discard; diffuseColor.rgb=uB*(.35+.75*vS.y)*(.55+.9*hh)*(.8+.4*vS.z);`,
+  hair: `float cell=floor(vS.x*3.), hh=hash(vec3(cell,vS.z*91.,3.)); if (vS.y>1.-.55*hh*hh || (vS.y>.55 && hash(vec3(cell,vS.z*37.,9.))<.25)) discard; diffuseColor.rgb=uB*(.35+.75*vS.y)*(.55+.9*hh)*(.8+.4*vS.z);`,
   buzz: `if (line(vR)<.005*vL || hash(floor(vR*vec3(760.,420.,760.)))<vL*.9) discard; diffuseColor.rgb=uB*(.3+.8*vL);`,
   cloth: `
-    vec3 c; float weave=.95+.05*sin(vR.x*3600.)*sin(vR.y*3600.);
-    if (vK<.5){ float s=shirt(vR); if (s<0. || vR.y<.965) discard; c=s<.012?uB:uA; if (abs(vRN.x)>.93 && vR.y<1.33) c=uB;
+    vec3 c; float weave=.96+.04*sin(vR.x*1500.)*sin(vR.y*1500.);
+    if (vK<.5){ float s=shirt(vR); if (s<0. || vR.y<.965) discard; c=s<.012?uB:uA; if (abs(vR.x)>.1 && vR.y<1.335 && abs(vR.z-.028)<.036) c=uB; if (vR.y<.985) c*=vR.y>.981?.6:.93;
       float fr=step(0.,vRN.z); vec2 q=fr>.5 ? vec2((vR.x+.135)/.27,(vR.y-1.09)/.27) : vec2((.15-vR.x)/.3,(vR.y-1.12)/.3);
       if (abs(vRN.z)>.25 && q.x>0. && q.x<1. && q.y>0. && q.y<1.) c=mix(c,uB,texture2D(uNo,vec2((q.x+1.-fr)*.5,q.y)).r);
-    } else { if (vR.y<.565 || vR.y>1.04) discard; c=(vR.y<.585||abs(vRN.x)>.95)?uB:uA; }
+    } else { if (vR.y<.565 || vR.y>1.04) discard; c=(vR.y<.585||(abs(vR.x)>.165 && abs(vR.z-.03)<.034))?uB:uA; c*=mix(1.,.42,smoothstep(.9,.968,vR.y)); }
     diffuseColor.rgb=c*weave*(gl_FrontFacing?1.:.6);`,
 };
+// 指を手のひらの側へ、つけ根から先へ少しずつ曲げる。小指ほど深い。親指は浅く
+const HANDS = `uniform vec3 uHw[2],uHd[2],uHn[2]; uniform vec2 uCurl;
+void bendHand(int i,float c,inout vec3 p,inout vec3 nn){ vec3 W=i==0?uHw[0]:uHw[1], D=i==0?uHd[0]:uHd[1], N=i==0?uHn[0]:uHn[1], S=cross(D,N), d=p-W; float s=dot(d,D), l=dot(d,S), t=dot(d,N), out1=(i==0?-l:l), th=smoothstep(.054,.066,out1), k0=mix(.095,.055,th), x=s-k0; if(x<=0.) return;
+ float K=c*mix(1.-out1*4.5,.45,th)/.12, a=K*x, ca=cos(a), sa=sin(a); K=max(K,.01); p=W+S*l+D*(k0+sa/K-t*sa)+N*((1.-ca)/K+t*ca); float nd=dot(nn,D), n2=dot(nn,N); nn=S*dot(nn,S)+D*(nd*ca-n2*sa)+N*(n2*ca+nd*sa); }
+`;
 function stuff(kind, o, u) {
   const m = new THREE.MeshStandardMaterial({ skinning: true, metalness: 0, envMapIntensity: .55, ...o }), extra = { buzz: ['layer', 'vL'], cloth: ['kind', 'vK'], hair: ['strand', 'vS'] }[kind], type = kind === 'hair' ? 'vec3' : 'float';
 
   m.onBeforeCompile = s => {
     s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', 'gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(9.)); gl_FragColor.rgb*=min(1.,2.1/max(.001,max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b))));\n#include <fog_fragment>'); // 輪郭の光りすぎを止める
-    if (kind === 'skin') s.fragmentShader = s.fragmentShader.replace('gl_FragColor.rgb=min(', 'gl_FragColor.rgb*=vAO; gl_FragColor.rgb=min(').replace('void main() {', 'float vAO=1.;\nvoid main() {');
+    if (kind === 'skin') s.fragmentShader = s.fragmentShader.replace('gl_FragColor.rgb=min(', 'gl_FragColor.rgb*=vAO; gl_FragColor.rgb=min(').replace('void main() {', 'float vAO=1., gN=.5;\nvoid main() {');
+    if (kind === 'skin') s.vertexShader = s.vertexShader.replace('void main() {', HANDS + 'void main() {').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 hp=position; if(skinIndex.x==8.) bendHand(0,uCurl.x,hp,objectNormal); else if(skinIndex.x==15.) bendHand(1,uCurl.y,hp,objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed=hp;');
     if (!PAINT[kind]) return;
     Object.assign(s.uniforms, u);
     const decl = extra ? `varying ${type} ${extra[1]};\n` : '';
     s.vertexShader = `varying vec3 vR; varying vec3 vRN;\n${extra ? `attribute ${type} ${extra[0]};\n${kind === 'cloth' ? 'uniform vec3 uSway;\n' : ''}` : ''}${decl}` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvR=position; vRN=normal;${extra ? `${extra[1]}=${extra[0]};` : ''}${kind === 'buzz' ? 'transformed+=normal*layer*(.004+.007*smoothstep(1.76,1.86,position.y));' : ''}`);
-    if (kind === 'cloth') s.vertexShader = s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed+=uSway*(kind>.5?smoothstep(.98,.58,position.y):.45*smoothstep(1.25,.98,position.y));');
+    if (kind === 'cloth') s.vertexShader = s.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed+=normalize(objectNormal)*(kind>.5?-.014*smoothstep(.93,.985,position.y)+.02*smoothstep(.88,.6,position.y):.004+.02*smoothstep(1.32,1.02,position.y)); transformed+=uSway*(kind>.5?smoothstep(.98,.58,position.y):.45*smoothstep(1.25,.98,position.y));');
     s.fragmentShader = GLSL + decl + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + PAINT[kind]);
-    if (kind === 'skin') s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(/float dotNL = saturate\( dot\( geometry\.normal, directLight\.direction \) \);\s*vec3 irradiance = dotNL \* directLight\.color;/, SOFT)).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.36,.58,noise(vR*38.))+.12*noise(vR*500.)+.5*step(0.,line(vR))*step(1.68,vR.y);');
+    if (kind === 'skin') s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(/float dotNL = saturate\( dot\( geometry\.normal, directLight\.direction \) \);\s*vec3 irradiance = dotNL \* directLight\.color;/, SOFT).replace('irradiance * BRDF_Specular_GGX(', 'hard * BRDF_Specular_GGX(')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.31,.55,noise(vR*38.))+.12*gN+.5*step(0.,line(vR))*step(1.68,vR.y);');
     if (kind === 'cloth') s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { float h=noise(vR*vec3(46.,15.,46.))*.0015+noise(vR*vec3(110.,60.,110.))*.0007; vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition); vec3 gradA=cross(dy,normal), gradB=cross(normal,dx); float det=dot(dx,gradA); normal=normalize(abs(det)*normal-sign(det)*(dFdx(h)*gradA+dFdy(h)*gradB)); }`);
+      { float h=noise(vR*vec3(19.,6.5,19.)+vK*7.)*.011+noise(vR*vec3(58.,21.,58.))*.0026; vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition); vec3 gradA=cross(dy,normal), gradB=cross(normal,dx); float det=dot(dx,gradA); normal=normalize(abs(det)*normal-sign(det)*(dFdx(h)*gradA+dFdy(h)*gradB)); }`);
   };
   m.customProgramCacheKey = () => 'p-' + kind; return m;
 }
@@ -599,12 +605,12 @@ function stuff(kind, o, u) {
 function makeMan(o) {
   const w = o.who, rig = RIG[w], root = new THREE.Group(), bones = rig.J.map(() => new THREE.Bone()), inverse = rig.J.map(j => new THREE.Matrix4().makeTranslation(-j.x, -j.y, -j.z));
   bones.forEach((b, i) => { b.position.copy(rig.J[i]); root.add(b); });
-  const skeleton = new THREE.Skeleton(bones, inverse), no = canvasTex(512, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; [[128, o.team || ''], [384, o.name || '']].forEach(([x, t]) => { g.font = '400 46px "Dela Gothic One",Impact,sans-serif'; g.fillText(t, x, 32, 236); g.font = '400 180px "Dela Gothic One",Impact,sans-serif'; g.fillText(o.no, x, 160, 236); }); });
+  const skeleton = new THREE.Skeleton(bones, inverse), no = canvasTex(512, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; [[128, o.team || ''], [384, o.name || '']].forEach(([x, t]) => { g.font = '400 50px Anton,Impact,sans-serif'; g.fillText(t, x, 34, 200); g.font = '400 176px Anton,Impact,sans-serif'; g.fillText(o.no, x, 164, 200); }); });
   no.encoding = THREE.LinearEncoding;
-  const hc = tint(o.hairColor), u = { uA: { value: tint(o.body) }, uB: { value: tint(o.trim) }, uNo: { value: no }, uSway: { value: vec() } }, hu = { uA: { value: vec(1, o.sleeve ? 1 : 0, o.band ? 1 : 0) }, uB: { value: hc }, uGear: { value: tint(o.gear || '#16171b') } };
+  const hc = tint(o.hairColor), u = { uA: { value: tint(o.body) }, uB: { value: tint(o.trim) }, uNo: { value: no }, uSway: { value: vec() } }, hu = { uA: { value: vec(1, o.sleeve ? 1 : 0, o.band ? 1 : 0) }, uB: { value: hc }, uGear: { value: tint(o.gear || '#16171b') }, uBeard: { value: o.beard || 0 }, uCurl: { value: new THREE.Vector2(.7, .7) } }; { const H = palms({ who: w, rig }); Object.assign(hu, { uHw: { value: [rig.J[8], rig.J[15]] }, uHd: { value: H.map(x => x.dir) }, uHn: { value: H.map(x => x.n) } }); const i = rig.J[8].x < 0 ? 0 : 1; hu.uWr = { value: rig.J[i ? 15 : 8] }; hu.uWd = { value: H[i].dir }; }
   const flat = (map, extra) => stuff('plain', { map, transparent: true, depthWrite: false, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...extra });
   const parts = [
-    ['body', stuff('skin', { map: PIC.skin[w], normalMap: PIC.skinN, normalScale: new THREE.Vector2(.55, .55) }, hu), 1],
+    ['body', stuff('skin', { map: PIC.skin[w], normalMap: PIC.skinN, normalScale: new THREE.Vector2(1.05, 1.05) }, hu), 1],
     ['cloth', stuff('cloth', { roughness: .86, side: THREE.DoubleSide }, u), 1],
     ['shoes', stuff('shoe', { map: PIC.shoes, color: tint(o.shoe || '#ffffff'), roughness: .55 }), 1],
     ['eyes', stuff('plain', { map: PIC.eyes, alphaTest: .5, roughness: .08, envMapIntensity: 1.6 })],
@@ -613,7 +619,7 @@ function makeMan(o) {
   ];
   parts.forEach(([name, mat, cast]) => { const m = new THREE.SkinnedMesh(name === 'buzz' ? stubble(w) : HAIR[name] ? locks(w, name) : geo(name, w), mat); m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = true; if (name === 'cloth') mat.shadowSide = THREE.DoubleSide; m.bind(skeleton, new THREE.Matrix4()); if (!/^(short|buzz|eyes|brow|lash)/.test(name)) m.layers.enable(1); root.add(m); });
   root.scale.setScalar(o.size || 1); (o.into || scene).add(root);
-  return { who: w, sway: u.uSway, root, rig, bones, skeleton, mats: parts.map(p => p[1]), no, x: 0, z: 0, yaw: o.yaw || 0, crouch: .4, lean: .2, roll: 0, clock: Math.random() * 9, hands: [vec(-.3, 1, .2), vec(.3, 1, .2)], feet: null };
+  return { who: w, sway: u.uSway, curl: hu.uCurl, root, rig, bones, skeleton, mats: parts.map(p => p[1]), no, x: 0, z: 0, yaw: o.yaw || 0, crouch: .4, lean: .2, roll: 0, clock: Math.random() * 9, hands: [vec(-.3, 1, .2), vec(.3, 1, .2)], feet: null };
 }
 function dropMan(m) { m.root.parent.remove(m.root); m.mats.forEach(x => x.dispose()); m.no.dispose(); m.skeleton.dispose(); }
 
@@ -809,10 +815,10 @@ function initView(cv) {
   const light = (c, k, x, y, z) => { const l = new THREE.DirectionalLight(c, k); l.position.set(x, y, z); l.target.position.set(0, 0, -5); l.layers.enable(1); scene.add(l, l.target); return l; };
   key = light(0xffe9cf, 2.9, 4.5, 13, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 3; key.shadow.bias = -.0004; key.shadow.normalBias = .018;
   Object.assign(key.shadow.camera, { left: -3.2, right: 3.2, top: 3.6, bottom: -3.6, near: 2, far: 26 });
-  light(0xcfdfff, 2.1, -9, 7, -15); light(0xffd9ae, 1.7, 10, 6, -13); light(0xfff0e0, .42, -3, 3.5, 9);
-  const fill = new THREE.HemisphereLight(0xb9c4d8, 0x8a5230, .34); fill.layers.enable(1); scene.add(fill);
+  light(0xcfdfff, 2.1, -9, 7, -15); light(0xffd9ae, 1.7, 10, 6, -13);
+  const fill = new THREE.HemisphereLight(0xb9c4d8, 0x8a6a4c, .46); fill.layers.enable(1); scene.add(fill);
   court(); hoop(0, 1); hoop(-25.6, -1); hall();
-  me = makeMan({ who: 0, body: '#f1efe8', trim: '#15161a', hair: 'short02', hairColor: '#2a1d17', no: 0, team: '通せんぼ', name: '守備', band: true, yaw: Math.PI });
+  me = makeMan({ who: 0, body: '#f1efe8', trim: '#15161a', hair: 'short02', hairColor: '#2a1d17', no: 0, team: 'TOSENBO', name: 'TOSENBO', band: true, beard: .18, yaw: Math.PI });
   ball = new THREE.Mesh(new THREE.SphereGeometry(BALL, 40, 28), new THREE.MeshStandardMaterial({ roughness: .66, map: ballTex(), bumpMap: ballBump(), bumpScale: .003 })); ball.castShadow = ball.receiveShadow = true; ball.layers.enable(1); scene.add(ball);
   makePost();
 }
@@ -829,21 +835,26 @@ function court() {
     g.lineWidth = .05 * s; g.strokeStyle = '#f4f1ea';
     for (const f of [q => q, q => 25.6 - q]) { const far = f(0) > 5, Yq = q => Y(f(q)); g.fillStyle = '#16233fe8'; g.fillRect(X(-2.45), Math.min(Yq(4.6), Yq(-1.25)), 4.9 * s, 5.85 * s); g.strokeRect(X(-2.45), Math.min(Yq(4.6), Yq(-1.25)), 4.9 * s, 5.85 * s); g.beginPath(); g.arc(X(0), Yq(4.6), 1.8 * s, 0, 7); g.stroke(); g.beginPath(); g.moveTo(X(-6.6), Yq(-1.25)); g.lineTo(X(-6.6), Yq(1.42)); const a = Math.atan2(1.42, 6.6); far ? g.arc(X(0), Yq(0), 6.75 * s, Math.PI - a, a, true) : g.arc(X(0), Yq(0), 6.75 * s, Math.PI + a, -a); g.lineTo(X(6.6), Yq(-1.25)); g.stroke(); g.beginPath(); g.arc(X(0), Yq(0), 1.25 * s, far ? 0 : Math.PI, far ? Math.PI : 0); g.stroke(); }
     g.strokeRect(X(-7.5), Y(26.8), 15 * s, 28 * s); g.beginPath(); g.moveTo(X(-7.5), Y(12.8)); g.lineTo(X(7.5), Y(12.8)); g.moveTo(X(1.8), Y(12.8)); g.arc(X(0), Y(12.8), 1.8 * s, 0, 7); g.stroke();
-    g.fillStyle = '#c8402a'; g.font = '400 190px "Dela Gothic One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(X(0), Y(12.8)); g.scale(.9, 1.1); g.fillText('守', 0, 6); g.restore();
+    g.save(); g.translate(X(0), Y(12.8)); g.fillStyle = '#16233f'; g.beginPath(); g.arc(0, 0, 1.76 * s, 0, 7); g.fill(); g.strokeStyle = '#d9a441'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 1.6 * s, 0, 7); g.stroke(); g.fillStyle = '#f4f1ea'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 62px Anton,sans-serif'; g.fillText('TOSENBO', 0, 4); g.font = '400 20px Anton,sans-serif'; g.fillStyle = '#d9a441'; g.fillText('1 ON 1', 0, 50); g.fillText('DEFENSE', 0, -46); g.restore();
   });
   mirror = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType }); mirrorCam = new THREE.PerspectiveCamera(); mirrorCam.layers.set(1);
   const u = { uInk: { value: ink }, uWood: { value: pic('wood.jpg') }, uMirror: { value: mirror.texture }, uMat: { value: mirrorMat }, uOn: { value: 1 }, uFeet: { value: Array.from({ length: 4 }, () => vec(0, 9, 0)) } }; u.uWood.value.wrapS = u.uWood.value.wrapT = THREE.RepeatWrapping;
-  const m = new THREE.MeshStandardMaterial({ roughness: .3, envMapIntensity: .2 }); m.userData.u = u;
+  // 平らで光の向きも一定なので、明るさは頂点で決め、つやと映り込みだけを画素ごとに計算する
+  const m = new THREE.MeshLambertMaterial(); m.userData.u = u;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = 'varying vec3 vW; varying vec4 vM; uniform mat4 uMat;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz; vM=uMat*vec4(vW,1.);');
-    s.fragmentShader = 'varying vec3 vW; varying vec4 vM; uniform sampler2D uInk,uWood,uMirror; uniform float uOn; uniform vec3 uFeet[4]; vec3 lin(vec3 c){return c*(c*(c*.305306+.682171)+.012523);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec2 wv=vec2(vW.z*.42,vW.x*.62); vec3 wood=lin(texture2D(uWood,wv).rgb); wood=pow(wood,vec3(.82))*vec3(.88,.55,.35); wood*=.86+.22*lin(texture2D(uWood,wv*.13+.3).rgb).r*3.;
-      vec4 ink=texture2D(uInk,vec2((vW.x+9.5)/19.,(-vW.z+4.7)/35.)); diffuseColor.rgb=mix(wood,lin(ink.rgb),ink.a*.93);
-      for(int i=0;i<4;i++){ vec2 e=vW.xz-uFeet[i].xz; float r=dot(e,e), k=clamp(1.-uFeet[i].y*2.5,0.,1.); diffuseColor.rgb*=1.-k*(.55*exp(-r*70.)+.2*exp(-r*6.)); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=.4+.2*texture2D(uWood,wv*2.).g;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular*.12,vec3(.12));').replace('#include <fog_fragment>', `
-      { vec2 r=vM.xy/vM.w; vec3 acc=min(texture2D(uMirror,r).rgb,vec3(4.));
-        float f=.1+.7*pow(1.-clamp(normalize(vViewPosition).y*0.+dot(normalize(cameraPosition-vW),vec3(0.,1.,0.)),0.,1.),4.); gl_FragColor.rgb+=acc*f*uOn; }
+    s.fragmentShader = 'varying vec3 vW; varying vec4 vM; uniform sampler2D uInk,uWood,uMirror; uniform float uOn; uniform vec3 uFeet[4]; vec3 lin(vec3 c){return c*(c*(c*.305306+.682171)+.012523);}\n' + s.fragmentShader.replace('getShadowMask()', 'mix(.3,1.,getShadowMask())').replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 wv=vec2(vW.z*.36,vW.x*1.55); vec3 raw=texture2D(uWood,wv).rgb; float big=texture2D(uWood,wv*vec2(.21,.13)+.3).g, row=fract(sin(floor(vW.x*12.4)*91.7+floor(vW.z*.55+sin(floor(vW.x*12.4)*37.))*17.3)*4375.5);
+      vec3 wood=lin(raw); wood=mix(vec3(dot(wood,vec3(.4,.5,.1))),wood,.8); wood=pow(wood,vec3(.72))*vec3(.83,.6,.385)*(.72+.5*big)*(.9+.2*row);
+      vec4 ink=texture2D(uInk,vec2((vW.x+9.5)/19.,(-vW.z+4.7)/35.)); diffuseColor.rgb=mix(wood,lin(ink.rgb)*(.85+.3*raw.g),ink.a*.95);
+      for(int i=0;i<4;i++){ vec2 e=vW.xz-uFeet[i].xz; float r=dot(e,e), k=clamp(1.-uFeet[i].y*2.5,0.,1.); diffuseColor.rgb*=1.-k*(.55*exp(-r*70.)+.2*exp(-r*6.)); }`).replace('#include <fog_fragment>', `
+      { vec3 I=normalize(vW-cameraPosition); float cs=clamp(-I.y,0.,1.), fr=.035+.8*pow(1.-cs,4.5), gl=.8+.3*raw.g+.14*row; vec3 L=vec3(0.);
+        vec2 h=vW.xz-I.xz/max(cs,.05)*13.1; // 天井のライトの映り。ワックスの床なので、手前と奥へのびる
+        float gz=abs(fract((h.y+4.)/10.+.5)-.5)*10.; L+=vec3(1.,.95,.87)*exp(-h.x*h.x*.022)*(.62+.1*cos(h.x*1.1))*(.6+.4*exp(-gz*gz*.12))*smoothstep(-42.,-37.,h.y);
+        float tx=(9.3-abs(vW.x))/max(abs(I.x),.02)*step(0.,I.x*vW.x+abs(I.x)*9.), tz=(vW.z+30.1)/max(-I.z,.02), t=min(tx,I.z<0.?tz:99.), hy=-I.y*t; L+=vec3(.62,.42,.36)*smoothstep(1.25,.45,hy)*smoothstep(-.1,.25,hy)*.55; // 電光板の映り
+        gl_FragColor.rgb+=L*fr*gl; vec2 r=vM.xy/vM.w; if(uOn>.5) gl_FragColor.rgb+=min(texture2D(uMirror,r).rgb,vec3(4.))*(.05+.6*pow(1.-cs,4.)); }
       #include <fog_fragment>`); };
-  floor = new THREE.Mesh(new THREE.PlaneGeometry(19, 35), m); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -12.8); floor.receiveShadow = true; scene.add(floor);
+  floor = new THREE.Mesh(new THREE.PlaneGeometry(19, 35), m); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -12.8); floor.receiveShadow = true; floor.renderOrder = 5; scene.add(floor);
 }
 function drawMirror() {
   const p = camera.position, d = camera.getWorldDirection(vec()); mirrorCam.position.set(p.x, -p.y, p.z); mirrorCam.up.set(0, -1, 0); mirrorCam.lookAt(p.x + d.x, -p.y - d.y, p.z + d.z); mirrorCam.projectionMatrix.copy(camera.projectionMatrix); mirrorCam.updateMatrixWorld(); mirrorCam.matrixWorldInverse.copy(mirrorCam.matrixWorld).invert();
@@ -886,8 +897,8 @@ function seatCrowd() {
   const g = new THREE.PlaneGeometry(1.16, 1.16); g.translate(0, .58, 0); crowd = new THREE.InstancedMesh(g, null, seats.length); const cell = new Float32Array(seats.length * 3), mx = new THREE.Matrix4(), q = new THREE.Quaternion(), up = vec(0, 1, 0);
   seats.forEach(([x, y, z, r], i) => { mx.compose(vec(x, y, z), q.setFromAxisAngle(up, r), vec(1, 1, 1).multiplyScalar(.93 + Math.random() * .12)); crowd.setMatrixAt(i, mx); cell.set([Math.floor(Math.random() * W), Math.random(), .55 + Math.random() * .6], i * 3); });
   g.setAttribute('cell', new THREE.InstancedBufferAttribute(cell, 3));
-  const u = { uT: { value: 0 }, uUp: { value: 0 } }, m = new THREE.MeshBasicMaterial({ map: PIC.crowd, alphaTest: .4, color: new THREE.Color(.62, .5, .43) }); m.userData.u = u;
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = 'attribute vec3 cell; uniform float uT,uUp; varying float vD; varying float vH;\n' + s.vertexShader.replace('#include <uv_vertex>', 'float hot=step(cell.y,uUp*.85); vUv=vec2((cell.x+uv.x)/8.,.5*hot+.125+uv.y*.25); vD=cell.z; vH=uv.y;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=abs(sin(uT*(5.+cell.y*3.)+cell.y*40.))*.13*hot+sin(uT*.9+cell.y*50.)*.008; transformed.x+=sin(uT*.6+cell.y*70.)*.015;'); s.fragmentShader = 'varying float vD; varying float vH;\n' + s.fragmentShader.replace('#include <map_fragment>', 'vec4 texelColor=mapTexelToLinear(texture2D(map,vUv,.9)); diffuseColor*=texelColor;\ndiffuseColor.rgb*=vD*(.45+.75*vH);'); };
+  const u = { uT: { value: 0 }, uUp: { value: 0 } }, m = new THREE.MeshBasicMaterial({ map: PIC.crowd, alphaTest: .3, alphaToCoverage: true, color: new THREE.Color(.6, .5, .45) }); m.userData.u = u;
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = 'attribute vec3 cell; uniform float uT,uUp; varying float vD; varying float vH;\n' + s.vertexShader.replace('#include <uv_vertex>', 'float hot=step(cell.y,uUp*.85); vUv=vec2((cell.x+uv.x)/8.,.5*hot+.125+uv.y*.25); vD=cell.z; vH=uv.y;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=abs(sin(uT*(5.+cell.y*3.)+cell.y*40.))*.13*hot+sin(uT*.9+cell.y*50.)*.008; transformed.x+=sin(uT*.6+cell.y*70.)*.015;'); s.fragmentShader = 'varying float vD; varying float vH;\n' + s.fragmentShader.replace('#include <map_fragment>', 'vec4 texelColor=mapTexelToLinear(texture2D(map,vUv,1.7)); diffuseColor*=texelColor;\ndiffuseColor.rgb*=vD*(.45+.75*vH);'); };
   crowd.material = m; crowd.frustumCulled = false; scene.add(crowd);
 }
 
@@ -917,7 +928,7 @@ let cam = { p: vec(0, 2.6, -2), l: vec(0, 1, -7), shake: 0 }, lastBall = vec(0, 
 const HAIRS = ['short04', 'short01', 'buzz', 'short02'], HAIRC = [['#1d1613', '#17110f', '#3a261a', '#c9a45c', '#5a2a1c'], ['#0d0a09', '#120d0b', '#0b0908', '#b9925a', '#1a1412'], ['#4a3020', '#6b4a2c', '#2a1d17', '#b9bcc4', '#8a2f22']], WHO = [0, 2, 0, 1, 1, 0, 1, 2, 2, 1, 0, 2, 1, 1, 0, 2, 2, 0, 0, 1, 2, 0, 0, 1, 2, 0, 1, 2, 1, 0, 1, 2], HAIRN = [0, 1, 3, 2, 2, 1, 0, 3, 3, 1, 0, 2, 3, 2, 1, 0, 1, 3, 0, 2, 0, 1, 2, 2, 1, 0, 3, 3, 0, 2, 1, 3];
 function setFoe(f) {
   if (foe) dropMan(foe); const id = f.id, who = WHO[id], hc = HAIRC[who], c = new THREE.Color(f.col), light = c.r * .3 + c.g * .59 + c.b * .11 > .62;
-  foe = makeMan({ who, hair: HAIRS[HAIRN[id]], hairColor: hc[(id * 3 + (id >> 2)) % hc.length], body: f.col, trim: light ? '#1b1c22' : '#f3efe4', no: f.no, team: 'OFFENSE', name: f.name, sleeve: id % 3 === 1, band: id % 5 === 0 || id === 28, gear: id % 4 === 3 ? f.col : id % 7 === 2 ? '#c8402a' : id % 7 === 5 ? '#f3efe4' : '#16171b', brow: id % 2 ? 'brow' : 'brow2', shoe: ['#ffffff', '#d8d8de', '#ffe9e2', '#8d94a3', '#f2d24a'][id % 5], size: f.size });
+  foe = makeMan({ who, hair: HAIRS[HAIRN[id]], hairColor: hc[(id * 3 + (id >> 2)) % hc.length], body: f.col, trim: light ? '#1b1c22' : '#f3efe4', no: f.no, team: 'VISITORS', name: f.name, sleeve: id % 3 === 1, band: id % 5 === 0 || id === 28, gear: id % 4 === 3 ? f.col : id % 7 === 2 ? '#c8402a' : id % 7 === 5 ? '#f3efe4' : '#16171b', beard: [0, .8, .3, 0, .55, .2, 1, 0][(id * 5 + (id >> 3)) % 8], brow: id % 2 ? 'brow' : 'brow2', shoe: ['#ffffff', '#d8d8de', '#ffe9e2', '#8d94a3', '#f2d24a'][id % 5], size: f.size });
   foe.form = SHOTS[id % 3];
 }const NEAR = [2.8, 3.8]; // カメラの近さ [横長, 縦長]
 function resetView() { fly = null; side = 1; }
@@ -1011,8 +1022,8 @@ function drawView(P, dt, real) {
   ball.rotation.x += dt * (fly ? -9 : mode === 'bounce' || mode === 'cross' ? 6 : 0); ball.rotation.z += dt * (B ? .8 : 0);
   // 自分
   const near = Math.hypot(a.x - d.x, a.q - d.q), dv = Math.hypot(d.vx, d.vq), face = Math.atan2(a.x - d.x, az - dz), beaten = !done && frontOf(P) < 0 && dv > 2.2; me.after = done && d.jump < 0 ? (me.after || 0) + dt : 0;
-  const away = Math.max(0, 1.7 - near) * .5 * (d.jump < 0 && near > .1 ? 1 : 0); me.away = (me.away || 0) + (away - (me.away || 0)) * (1 - Math.exp(-dt * 8)); // 顔がぶつからないよう、見た目だけ少し離す
-  const my = { x: d.x + (d.x - a.x) / (near || 1) * me.away, z: dz + (dz - az) / (near || 1) * me.away, vx: done ? 0 : d.vx, vz: done ? 0 : -d.vq, yaw: beaten ? Math.atan2(d.vx, -d.vq) : face, tag: beaten ? 'run' : 'guard', arm: [null, null], look: t4.set(a.x, 1.3, az) };
+  const away = Math.max(0, 1.7 - near) * .5 * (d.jump < 0 && near > .1 ? 1 : 0); { const o = me.away = me.away || [0, 0], e = 1 - Math.exp(-dt * 8); o[0] += ((d.x - a.x) / (near || 1) * away - o[0]) * e; o[1] += ((dz - az) / (near || 1) * away - o[1]) * e; } // 顔がぶつからないよう、見た目だけ少し離す
+  const my = { x: d.x + me.away[0], z: dz + me.away[1], vx: done ? 0 : d.vx, vz: done ? 0 : -d.vq, yaw: beaten ? Math.atan2(d.vx, -d.vq) : face, tag: beaten ? 'run' : 'guard', arm: [null, null], look: t4.set(a.x, 1.3, az) };
   if (act === 'shoot' || act === 'layup' || act === 'euro' || done) t4.copy(ball.position);
   if (['shoot', 'pump', 'layup'].includes(act) && near < 2.3 && !(done && me.after > .25)) my.arm[1] = { to: [-.2, 2.06, .42], palm: [0, .1, 1], dir: [.05, 1, .15], quick: 17 };
   if (d.jump >= 0) { my.fix = [LAY, 3 + d.jump * 1.32, false]; my.snap = 15; my.arm = [{ to: [.46, 1.2, .3], palm: [-.2, -.8, .4], dir: [.35, .1, 1], quick: 12 }, { to: [-.16, 2.95, .45], palm: [0, .1, 1], dir: [.03, 1, .2], quick: 14 }]; }
@@ -1037,6 +1048,8 @@ function drawView(P, dt, real) {
   if (net.userData.t > 0) { net.userData.t -= dt; net.scale.set(1 + Math.sin(net.userData.t * 20) * .12, 1 + Math.sin(net.userData.t * 22) * .28, 1); } else net.scale.set(1, 1, 1);
   if (crowd) { const u = crowd.material.userData.u, hot = done && (P.result.stop || P.result.type === 'score') ? P.result.stop ? 1 : .35 : 0; u.uT.value += real * (calm ? .2 : 1); u.uUp.value += (hot - u.uUp.value) * Math.min(1, real * 4); }
   floor.material.userData.u.uFeet.value.forEach((v, i) => { const F = (i < 2 ? foe : me).act?.foot[i % 2]; if (F && F.x !== undefined) v.set(F.x, F.y, F.z); });
+  // 指。力をぬくと丸まり、守る手は開き、撃ったあとは手首ごと落ちる
+  if (foe.curl) { const rel = done && ['shoot', 'layup'].includes(act), live = mode === 'bounce' || mode === 'cross', ease = (m, i, v) => { m.curl.value[i ? 'y' : 'x'] += (v - m.curl.value[i ? 'y' : 'x']) * (1 - Math.exp(-dt * 14)); }, g = [0, 1].map(i => rel ? (i === hand ? (fin?.slam ? 1.5 : 1) : .7) : done ? .95 : live ? (i === (h > 0 ? 0 : 1) ? .5 : .8) : .55); g.forEach((v, i) => ease(foe, i, v)); [0, 1].forEach(i => ease(me, i, d.jump >= 0 && i ? .12 : done && P.result.stop && me.after > .5 ? 1.7 : done ? .95 : .38)); }
   // 影は、2人のまわりだけを細かく写す
   const mx = (a.x + d.x) / 2, mz = (az + dz) / 2; key.target.position.set(mx, 0, mz); key.position.set(mx + 4.2, 12.5, mz + 4.5);
   const tall = innerWidth / innerHeight < .8; let cp, cl;
@@ -1055,27 +1068,31 @@ function drawView(P, dt, real) {
   }
   cam.shake = Math.max(0, cam.shake - real * 2.4); camera.position.copy(cam.p);
   if (!calm) { const n = cam.shake * .09; camera.position.x += (Math.random() - .5) * n; camera.position.y += (Math.random() - .5) * n; }
-  camera.lookAt(cam.l); renderAll(); if (typeof mode !== 'undefined' && (mode === 'intro' || mode === 'live' || mode === 'after')) watchSpeed();
+  camera.lookAt(cam.l); renderAll(); watchSpeed();
 }
-/* 画質。1=全部 0=映り込みなし -1=粗い -2=いちばん軽い。表紙が落ち着いてから速さを測って決め、遊んでいて遅ければ下げる */
-const PIXELS = { 1: 1.25e6, 0: 8e5, '-1': 4.2e5, '-2': 2.2e5 };
-function setQuality(q) {
-  quality = q; post.main.samples = q > 0 ? 4 : q > -2 ? 2 : 0; const m = q > -1 ? 2048 : 1024; if (key.shadow.mapSize.x !== m) { key.shadow.mapSize.set(m, m); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } fitView();
+/* 画質。1=選手の映り込みあり 0=なし。細かさ（area、百万画素）は、このPCで1コマ12ミリ秒に収まるいちばん細かい値を測って決める */
+let area = .8;
+function setQuality(q, a = area) {
+  quality = q; area = Math.max(.24, Math.min(2.1, a)); post.main.samples = area > .3 ? 4 : 2; const m = area > .45 ? 2048 : 1024; if (key.shadow.mapSize.x !== m) { key.shadow.mapSize.set(m, m); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } fitView();
 }
 function frameCost() { // GPU が描き終わるまでの時間。いちばん速かった回を使う
   const gl = renderer.getContext(), px = new Uint8Array(4); let best = 1e3; const until = performance.now() + 260;
   for (let i = 0; i < 12 && (i < 3 || performance.now() < until); i++) { const a = performance.now(); renderAll(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i) best = Math.min(best, performance.now() - a); } return best;
 }
 // 軽いGPUだと分かっていれば、はじめから映り込みなしで準備する（重い絵の準備をしないぶん早く始まる）
-function guessQuality() { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'), n = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; if (/Intel|SwiftShader|Basic Render|Mali|Adreno/i.test(n)) setQuality(0); }
-function chooseQuality() { while (quality > -2 && frameCost() > 14) setQuality(quality - 1); }
-let slowT = 0, lastDraw = 0;
+function guessQuality() { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'), n = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; setQuality(/Intel|SwiftShader|Basic Render|Mali|Adreno/i.test(n) ? 0 : 1); }
+function chooseQuality() {
+  frameCost(); let c = frameCost(); /* 1回目は準備運動 */ if (quality && c > 13) { setQuality(0); c = frameCost(); }
+  for (let i = 0; i < 3 && ((c > 14 && area > .5) || (c < 10.5 && area < 2.1)); i++) { const was = post.main.width; setQuality(quality, Math.max(.5, area * Math.max(.6, Math.min(2, (12.5 - 3) / Math.max(1, c - 3))))); if (post.main.width === was) break; c = frameCost(); }
+}
+let slowT = 0, lastDraw = 0, fastT = 0, finest = 0, retries = 2;
 function watchSpeed() {
   const now = performance.now(), d = (now - lastDraw) / 1000; lastDraw = now; if (d > .6) return; // 画面が変わった時は数えない
-  slowT = d > .023 ? slowT + d : Math.max(0, slowT - d * .5); if (slowT > 1.2 && quality > -2) { slowT = 0; setQuality(quality - 1); }
+  slowT = d > .023 ? slowT + d : Math.max(0, slowT - d * .5); if (slowT > 1.2 && (quality || area > .24)) { slowT = fastT = 0; finest = Math.max(finest, area); quality ? setQuality(0) : setQuality(0, area * .75); }
+  fastT = d < .0185 ? fastT + d : Math.max(0, fastT - d * 4); if (fastT > 6 && area < finest * .99 && retries) { retries--; fastT = 0; setQuality(quality, Math.min(finest, area / .75)); } // ほかの処理が重かっただけなら、元の細かさへ戻す
 }
 function fitView() {
-  const w = innerWidth, h = innerHeight; if (!w || !h) return; const r = Math.min(devicePixelRatio || 1, 2, Math.sqrt(PIXELS[quality] / (w * h))); // 描く画素の数に上限をつける
+  const w = innerWidth, h = innerHeight; if (!w || !h) return; const r = Math.min(devicePixelRatio || 1, 2, Math.sqrt(area * 1e6 / (w * h))); // 描く画素の数に上限をつける
   renderer.setPixelRatio(r); renderer.setSize(w, h, false); post.size(Math.round(w * r), Math.round(h * r)); camera.aspect = w / h; camera.fov = w / h < .8 ? 56 : 42; camera.updateProjectionMatrix();
 }
 </script>
@@ -1120,7 +1137,7 @@ function intro() {
   $('foeMove').textContent = m.name; $('foeTip').textContent = m.tip;
   timer = 2.3;
 }
-function live() { mode = 'live'; $('intro').hidden = true; word('守れ', '', 450); tone(900, 900, .12, .06, 'square'); }
+function live() { mode = 'live'; $('intro').hidden = true; tone(900, 900, .12, .06, 'square'); }
 
 const NAMES = { block: 'ブロック', steal: 'スティール', miss: '外させた', clock: '時間切れ', score: '決められた' };
 function hear(e) {
@@ -1129,30 +1146,28 @@ function hear(e) {
     if (e.act === 'drive' || e.act === 'take') hiss(.12, .06, 1800);
   }
   if (e.type === 'jump') hiss(.15, .08, 500);
-  if (e.type === 'wall') { word('コースに入った', 'good', 600); thud(); cam.shake = .6; buzz(20); }
-  if (e.type === 'whiff') { word('空振り', 'small', 450); hiss(.12, .1, 2600); }
+  if (e.type === 'wall') { thud(); cam.shake = .6; buzz(20); }
+  if (e.type === 'whiff') { hiss(.12, .1, 2600); }
   if (e.type === 'end') finish(P.result);
 }
 const buzz = n => { try { navigator.vibrate?.(n); } catch {} };
 function finish(r) {
   mode = 'after'; startFly(P); timer = r.type === 'score' || r.type === 'miss' ? fly.time + 1.7 : 1.9; slow = calm ? 1 : r.type === 'block' ? .12 : .3;
   if (r.type === 'score' || r.type === 'miss') {
-    $('chance').textContent = `入る確率 ${Math.round(r.chance * 100)}%`; $('chance').hidden = false; hiss(.1, .05, 1500);
+    hiss(.1, .05, 1500);
   } else { told = true; reveal(r); }
 }
 function reveal(r) {
   if (r.stop) { run.wins++; if (run.wins > best) { best = run.wins; try { localStorage.setItem(KEY, best); } catch {} } }
   else run.lost += r.pts;
-  hud(); $('chance').hidden = true;
-  const why = r.type === 'score' ? { open: '離れすぎた', some: 'あと一歩、遠かった', tight: '守れていたのに入った' }[r.open] : r.type === 'block' && r.chase ? '後ろから追いついた' : '';
-  word(r.type === 'score' ? `${r.pts}点 決められた` : NAMES[r.type], r.stop ? 'good big' : 'bad big', 1500); $('why').textContent = [why, P.a.log.map(m => MOVES[m].name).join(' → ')].filter(Boolean).join('\n');
+  hud();
+  word(r.type === 'score' ? `${r.pts}点 決められた` : NAMES[r.type], r.stop ? 'good big' : 'bad big', 1300);
   if (r.type === 'block') { hiss(.05, .7, 1500, .6); tone(230, 70, .12, .3, 'sine'); thud(); cam.shake = 1.2; buzz(60); }
   if (r.type === 'miss') tone(420, 390, .35, .1, 'square');
   if (r.type === 'score') hiss(.35, .2, 3200);
   if (r.stop) { hiss(1.6, .11, 1100, .5); [523, 659, 784].forEach((f, i) => tone(f, f, .18, .06, 'triangle', .1 + i * .09)); } else tone(260, 130, .5, .08);
 }
 function next() {
-  $('why').textContent = '';
   if (run.lost >= LIMIT) return over();
   if (P.result.stop && run.wins % 3 === 0) return choose();
   intro();
@@ -1229,7 +1244,7 @@ function loop(now) {
 }
 /* 書体と画像がそろってから始める */
 function fail(e) { console.error(e); $('title').hidden = true; $('fatal').hidden = false; }
-document.fonts.load('40px "Dela Gothic One"', '0123456789通せんぼ一歩もすな守りきれ止めろDEFENS').catch(() => {}).then(() => {
+Promise.all([document.fonts.load('40px "Dela Gothic One"', '0123456789通せんぼ一歩もすな守りきれ止めろDEFENS'), document.fonts.load('40px Anton', '0123456789TOSENBVIR')]).catch(() => {}).then(() => {
   loading.onProgress = (u, n, all) => { if (!P) $('start').textContent = `準備中 ${Math.round(n / all * 100)}%`; };
   const ready = () => { try { if (P) return; guessQuality(); seatCrowd(); title(); drawView(P, DT, DT); $('start').disabled = false; $('start').textContent = '守る'; requestAnimationFrame(loop); } catch (e) { fail(e); } };
   let done = false; loading.onLoad = () => { done = true; if (renderer && me && post) ready(); };
