@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>築け！みなと町</title>
+<meta name="claude:search" content="小さな土木会社の社長になって、さびれた漁港を大きな港に育てる3D経営シミュレーションゲーム。工事を受注し、浚渫、防波堤、消波ブロック、岸壁を好きな場所につくり、台風から町を守る。施工はミニゲームで自分でもできる。スマホ対応、自動セーブつき。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>:root{color-scheme:light;--ink:#17333d;--paper:#fbf8f0;--sea:#0f6a7f;--red:#dc3f24;--line:#d9d2c0;--soft:#ece6d6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#9fd4de;color:var(--ink);font:500 15px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.2;margin:0}
+p{margin:0}b{font-weight:900}small{font-size:13px}
+button{font-family:inherit;font-weight:900;font-size:15px;line-height:1.2;color:var(--ink);background:var(--paper);border:0;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}button:disabled{opacity:.42;cursor:default;transform:none}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 5px var(--ink)}
+.main{background:var(--red);color:#fff}.sub{background:var(--soft)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+#stage{position:fixed;inset:0;touch-action:none}#stage canvas{display:block}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels div{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:#fff;font-weight:900;font-size:13px;padding:2px 9px;border-radius:7px;white-space:nowrap}
+#hud{position:fixed;top:0;left:0;right:0;display:grid;grid-template-columns:1.25fr 1fr .9fr 1.25fr;background:var(--ink);color:#fff;padding:7px max(12px,calc(50vw - 480px));gap:10px}
+.stat small{display:block;line-height:1.3;color:#b9d3d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stat b{font-size:17px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.minus{color:#ffb3a2}
+.bar{display:block;height:8px;border-radius:4px;background:#ffffff33;overflow:hidden;margin-top:7px}.bar>i{display:block;height:100%;background:#fff;width:0}
+#alert{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:900;padding:6px 14px;border-radius:9px;white-space:nowrap;font-size:14px}
+#jobs{position:fixed;left:10px;top:102px;width:178px;display:grid;gap:7px}
+.job{background:var(--paper);border-radius:10px;padding:8px 10px;font-size:13px}.job b{font-size:14px}.job .bar{background:var(--soft);margin:4px 0}.job .bar>i{background:var(--sea)}.job button{width:100%;background:var(--sea);color:#fff;margin-top:4px;font-size:14px}.late{color:var(--red);font-weight:900}
+#side{position:fixed;right:10px;top:102px;display:grid;gap:7px;width:92px}#side button{padding:8px 4px;font-size:14px}#side [aria-pressed=true]{background:var(--ink);color:#fff}
+#tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px max(10px,calc(50vw - 360px)) 12px;background:var(--ink)}
+#tabs button{padding:8px 2px;min-height:50px;position:relative}#tabs button.hot{background:var(--red);color:#fff}
+#tip{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);width:min(94vw,430px);background:var(--paper);border-radius:12px;padding:10px 14px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none;width:92vw}
+#toast div{background:var(--ink);color:#fff;border-radius:9px;padding:6px 14px;font-weight:700;font-size:14px;animation:up .25s}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+#placing{position:fixed;bottom:0;left:0;right:0;background:var(--paper);padding:12px max(14px,calc(50vw - 300px)) 16px;display:grid;gap:10px}#placing b{display:block;font-size:17px}#placing span{font-size:14px}
+#sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100vw,620px);max-height:80vh;background:var(--paper);border-radius:18px 18px 0 0;display:flex;flex-direction:column}
+#sheet>header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 10px}#sheet h2{font-size:22px}
+#shBody{overflow-y:auto;padding:0 16px 22px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);overscroll-behavior:contain}
+#shBody h3{font-size:17px;margin-top:10px}
+.item{background:var(--soft);border-radius:12px;padding:12px;display:grid;gap:7px}.item>div:first-child:not(.goal){display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.item b{font-size:16px}.item .yen{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}.item p{font-size:14px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.chips button{background:var(--soft);padding:8px 6px;font-size:14px;line-height:1.35}.chips button small{display:block;font-weight:500}.chips [aria-pressed=true]{background:var(--sea);color:#fff}
+.sum{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:15px}.sum b{text-align:right;font-variant-numeric:tabular-nums}
+.goal{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:15px}.goal .bar{grid-column:1/-1;background:#d5cdb9;margin:3px 0 6px}.goal .bar>i{background:var(--sea)}.goal.done{color:var(--sea);font-weight:900}
+textarea{width:100%;height:74px;font:16px monospace;border:2px solid var(--line);border-radius:9px;padding:8px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+#modal,#mini{position:fixed;inset:0;background:#0d2a33a8;display:grid;place-items:center;padding:16px}
+#card,#mini .box{background:var(--paper);border-radius:16px;padding:20px;width:min(100%,420px);max-height:92vh;overflow:auto;display:grid;gap:12px}#card h2{font-size:25px}#mini h2{font-size:22px}#mini p{font-size:14px}
+#mini canvas{width:100%;aspect-ratio:360/330;border-radius:10px;display:block;touch-action:none}#miniAct{min-height:68px;font-size:20px;touch-action:none}
+#title{position:fixed;inset:0;display:flex;align-items:flex-end;padding:0 max(22px,calc(50vw - 480px)) max(8vh,34px);background:linear-gradient(#17333d00 35%,#17333de6)}#title>div{display:grid;gap:12px;color:#fff;width:min(100%,430px)}
+#title h1{font-size:clamp(46px,14vw,82px);line-height:1.04}#title .row button{min-height:56px;font-size:18px}
+@media(max-height:560px){#jobs{grid-auto-flow:column;width:auto;top:96px}.job{width:160px}#sheet{max-height:88vh}#mini canvas{max-height:46vh;object-fit:contain}}
+@media(prefers-reduced-motion:reduce){#toast div{animation:none}}
+</style></head>
+<body>
+<div id="stage" aria-label="港の3D画面"></div>
+<div id="labels"></div>
+<header id="hud" hidden>
+  <div class="stat"><small>資金</small><b id="hMoney"></b></div>
+  <div class="stat"><small id="hYear"></small><b id="hDate"></b></div>
+  <div class="stat"><small>人口</small><b id="hPop"></b></div>
+  <div class="stat"><small id="hRank"></small><i class="bar"><i id="hRep"></i></i></div>
+</header>
+<div id="alert" hidden></div>
+<aside id="jobs"></aside>
+<div id="side" hidden>
+  <button id="bWave" aria-pressed="false">波を見る</button>
+  <button id="bSpeed">1倍速</button>
+</div>
+<div id="tip" hidden></div>
+<div id="toast" aria-live="polite"></div>
+<nav id="tabs" hidden>
+  <button data-tab="offers">受注</button><button data-tab="own">自費工事</button><button data-tab="firm">会社</button><button data-tab="goal">港と目標</button>
+</nav>
+<section id="placing" hidden>
+  <div><b id="pTitle"></b><span id="pNote"></span></div>
+  <div class="row"><button id="pCancel" class="sub">やめる</button><button id="pNext" class="main">つぎへ</button></div>
+</section>
+<section id="sheet" hidden><header><h2 id="shTitle"></h2><button id="shClose" class="sub">閉じる</button></header><div id="shBody"></div></section>
+<div id="modal" hidden><div id="card"></div></div>
+<div id="mini" hidden><div class="box"><h2></h2><p></p><canvas></canvas><button id="miniAct" class="main"></button></div></div>
+<div id="title"><div>
+  <h1>築け！<br>みなと町</h1>
+  <p>小さな土木会社が、大きな港をつくる</p>
+  <div class="row"><button id="tCont" class="main" hidden>つづきから</button><button id="tNew" class="main">はじめから</button></div>
+  <small id="tLoad">読み込んでいます…</small></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>// ゲームの計算部分。画面には触らないので、node からもそのまま試せる。
+(function (root) {
+  const W = 14, H = 10;            // 海のマス。z=0 が岸、z=9 が沖
+  const MONTH = 10, YEAR = 120;    // 1か月=10日、1年=120日（4月はじまり）
+
+  const WORKS = {
+    dredge:  { name: '浚渫',         unit: 'マス', ship: 'grab',  skill: 'dig',   price: 280,  mat: .30, days: 6, desc: '海底を掘って、大きな船が通れる深さにする' },
+    caisson: { name: '防波堤',       unit: '函',   ship: 'crane', skill: 'lift',  price: 900,  mat: .50, days: 10, desc: 'ケーソンを沈めて、沖からの波を止める' },
+    tetra:   { name: '消波ブロック', unit: 'か所', ship: 'barge', skill: 'stack', price: 440,  mat: .48, days: 5, desc: '防波堤の前に積み、当たる波を弱める' },
+    quay:    { name: '岸壁',         unit: 'バース', ship: 'pile', skill: 'lift', price: 1000, mat: .50, days: 10, desc: '船が着く場所。毎月の利用料が入る' },
+    repair:  { name: '復旧',         unit: 'か所', ship: 'crane', skill: 'stack', price: 340,  mat: .40, days: 4, desc: '台風で傷んだ防波堤や岸壁を直す' }
+  };
+  const SHIPS = {
+    grab:  { name: 'グラブ浚渫船', use: '浚渫。Lv3で水深12mまで掘れる' },
+    crane: { name: '起重機船',     use: '防波堤と復旧' },
+    barge: { name: 'ブロック台船', use: '消波ブロック' },
+    pile:  { name: '杭打船',       use: '岸壁' }
+  };
+  const SHIP_SPEED = [0, 1, 1.45, 2, 2.8], SHIP_COST = [0, 0, 1400, 3800, 8500];
+  const PLANS = [
+    { name: '突貫',   mat: .72, speed: 1.35, q: 46, note: '安くて早い。台風に弱い' },
+    { name: '標準',   mat: 1,   speed: 1,    q: 68, note: 'ふつうの台風なら耐える' },
+    { name: '入念',   mat: 1.3, speed: .8,   q: 86, note: '高くて遅い。とても丈夫' }
+  ];
+  const RANKS = [
+    { name: '町の土建屋', rep: 0 }, { name: '県の指定業者', rep: 120 }, { name: '港湾の専門会社', rep: 380 },
+    { name: '国の元請け', rep: 850 }, { name: '海をつくる会社', rep: 1500 }
+  ];
+  const DEPTH_M = ['', '3m', '7.5m', '12m'];
+  const BERTH = [0, 28, 85, 200];
+  const BERTH_NAME = ['使えない', '漁船', '貨物船', '大型船'];
+  const NAMES = ['浜田', '大久保', '岩城', '潮見', '真鍋', '黒部', '相沢', '古賀', '帆足', '磯部', '鳴海', '堤', '船越', '石動', '荒木', '波多野', '砂川', '水野', '梶原', '深町'];
+
+  const CHAPTERS = [
+    { title: '漁船が安心できる港', reward: 1500, goals: [
+      { t: '岸壁を3バースつくる', v: s => count(s, 'quay'), n: 3 },
+      { t: '防波堤を5函すえる', v: s => count(s, 'caisson'), n: 5 },
+      { t: '台風を1回のりこえる', v: s => s.stats.typhoons, n: 1 } ] },
+    { title: '貨物船を呼ぶ', reward: 4000, goals: [
+      { t: '貨物船が着ける岸壁を4バース', v: s => berths(s).filter(b => b.lv >= 2).length, n: 4 },
+      { t: '消波ブロックを5か所', v: s => s.cells.filter(c => c.tetra).length, n: 5 },
+      { t: '人口2,500人', v: s => Math.floor(s.pop), n: 2500 } ] },
+    { title: '世界とつながる港', reward: 10000, goals: [
+      { t: '大型船が着ける岸壁を5バース', v: s => berths(s).filter(b => b.lv >= 3).length, n: 5 },
+      { t: '人口7,000人', v: s => Math.floor(s.pop), n: 7000 },
+      { t: '強さ90以上の台風を浸水なしで防ぐ', v: s => s.stats.perfect, n: 1 } ] }
+  ];
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const at = (s, x, z) => (x < 0 || z < 0 || x >= W || z >= H) ? null : s.cells[z * W + x];
+  const count = (s, type) => s.cells.filter(c => c.type === type && c.hp > 0).length;
+
+  function makeStaff(s, power) {
+    const used = s.staff.map(p => p.name), free = NAMES.filter(n => !used.includes(n));
+    const p = { id: s.nextId++, name: (free.length ? free : NAMES)[irnd(0, (free.length || NAMES.length) - 1)], exp: 0,
+      dig: irnd(1, power), lift: irnd(1, power), stack: irnd(1, power) };
+    p[['dig', 'lift', 'stack'][irnd(0, 2)]] += 2;
+    return p;
+  }
+  const wage = p => 22 + (p.dig + p.lift + p.stack) * 4;
+
+  function create() {
+    const s = { v: 1, day: 0, money: 2600, loan: 0, rep: 0, pop: 800, chapter: 0, nextId: 1, cells: [], staff: [], hires: [], offers: [], jobs: [],
+      ships: { grab: 1, crane: 1, barge: 1, pile: 1 }, rough: false, typhoon: null, log: [],
+      stats: { typhoons: 0, perfect: 0, built: 0, earned: 0 } };
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++)
+      s.cells.push({ x, z, depth: z >= 8 ? 3 : z >= 5 ? 2 : 1, type: null, tetra: 0, q: 0, hp: 0 });
+    for (const [n, d, l, k] of [['浜田', 3, 5, 2], ['大久保', 5, 2, 3], ['堤', 2, 3, 4]]) s.staff.push({ id: s.nextId++, name: n, exp: 0, dig: d, lift: l, stack: k });
+    s.offers.push(offer(s, 'quay', 2), offer(s, 'caisson', 3), offer(s, 'dredge', 4));
+    s.offers.forEach(o => { o.minq = 0; });
+    refreshHires(s); planTyphoon(s);
+    return s;
+  }
+
+  const rank = s => { let r = 0; RANKS.forEach((k, i) => { if (s.rep >= k.rep) r = i; }); return r; };
+  const date = s => { const d = s.day % YEAR; return { year: Math.floor(s.day / YEAR) + 1, month: (Math.floor(d / MONTH) + 3) % 12 + 1, dom: d % MONTH * 3 + 1 }; };
+
+  // ---- 工事を置ける場所 ----
+  function busy(s, x, z) { return s.jobs.some(j => j.cells.some(c => c.x === x && c.z === z && !c.done)); }
+  function canPlace(s, type, x, z) {
+    const c = at(s, x, z); if (!c || busy(s, x, z)) return false;
+    if (type === 'dredge') return z >= 1 && !c.type && c.depth < (s.ships.grab >= 3 ? 3 : 2);
+    if (type === 'caisson') return z >= 3 && z <= 8 && !c.type;
+    if (type === 'tetra') return c.type === 'caisson' && !c.tetra;
+    if (type === 'quay') return z === 0 && !c.type;
+    if (type === 'repair') return !!c.type && c.hp < 100;
+    return false;
+  }
+  // これらのマスに防波堤を置くと、港の入口が完全にふさがるか
+  function seals(s, cells) {
+    const shut = new Set(cells.map(c => c.z * W + c.x));
+    s.jobs.forEach(j => { if (j.type === 'caisson') j.cells.forEach(c => shut.add(c.z * W + c.x)); });
+    const open = i => !shut.has(i) && !s.cells[i].type, seen = new Set(), q = [];
+    for (let x = 0; x < W; x++) if (open((H - 1) * W + x)) { q.push((H - 1) * W + x); seen.add(q[q.length - 1]); }
+    while (q.length) {
+      const i = q.shift(), x = i % W, z = Math.floor(i / W); if (z === 1) return false;
+      for (const [a, b] of [[x + 1, z], [x - 1, z], [x, z - 1], [x, z + 1]]) { const n = b * W + a; if (a >= 0 && a < W && b >= 1 && b < H && !seen.has(n) && open(n)) { seen.add(n); q.push(n); } }
+    }
+    return true;
+  }
+  const places = (s, type) => s.cells.filter(c => canPlace(s, type, c.x, c.z)).length;
+
+  // ---- 受注 ----
+  function offer(s, type, n) {
+    const r = rank(s), w = WORKS[type];
+    const price = Math.round(w.price * n * (1 + r * .12) * rnd(.95, 1.25) / 10) * 10;
+    return { id: s.nextId++, type, n, price, days: Math.round(w.days * n * 1.5 + 14), minq: Math.random() < .2 + r * .12 ? [60, 70, 80][irnd(0, Math.min(2, r))] : 0, left: irnd(2, 4) };
+  }
+  function refreshOffers(s) {
+    s.offers.forEach(o => o.left--);
+    s.offers = s.offers.filter(o => o.left > 0 && places(s, o.type) >= o.n);
+    const r = rank(s), want = 3 + (r >= 2 ? 1 : 0);
+    for (let i = 0; i < 24 && s.offers.length < want; i++) {
+      const pool = ['dredge', 'dredge', 'caisson', 'caisson', 'quay', 'tetra', 'tetra', 'repair', 'repair', 'repair'];
+      const type = pool[irnd(0, pool.length - 1)];
+      if (s.offers.some(o => o.type === type) || (type === 'caisson' && count(s, 'caisson') >= 24)) continue;
+      const max = places(s, type); if (!max) continue;
+      s.offers.push(offer(s, type, Math.min(max, irnd(2, 3) + irnd(0, r + 1))));
+    }
+  }
+  function refreshHires(s) { s.hires = [0, 1, 2].map(() => makeStaff(s, 3 + rank(s))); }
+  const matCost = (type, n, plan) => Math.round(WORKS[type].price * WORKS[type].mat * PLANS[plan].mat * n);
+  const shipBusy = (s, type) => s.jobs.find(j => WORKS[j.type].ship === WORKS[type].ship);
+  const idle = s => s.staff.filter(p => !s.jobs.some(j => j.staff.includes(p.id)));
+
+  // o が null なら自費工事
+  function startJob(s, o, type, cells, plan, staff) {
+    const cost = matCost(type, cells.length, plan), adv = o ? Math.round(o.price * .3) : 0;
+    if (shipBusy(s, type) || (type === 'caisson' && seals(s, cells)) || !staff.length || s.money + adv < cost) return null;
+    s.money += adv - cost;
+    const j = { id: s.nextId++, type, plan, staff: staff.slice(0, 3), idx: 0, price: o ? o.price - adv : 0, own: !o, due: o ? s.day + o.days : 0, minq: o ? o.minq : 0,
+      cells: cells.map(c => ({ x: c.x, z: c.z, prog: 0, done: false, bonus: 0, hand: false, q: 0 })) };
+    s.jobs.push(j);
+    if (o) s.offers = s.offers.filter(k => k.id !== o.id);
+    return j;
+  }
+  function jobSpeed(s, j) {
+    const w = WORKS[j.type]; let p = 0;
+    j.staff.forEach(id => { const m = s.staff.find(q => q.id === id); if (m) p += .5 + m[w.skill] * .12; });
+    return p * SHIP_SPEED[s.ships[w.ship]] * PLANS[j.plan].speed;
+  }
+  function eta(s, j) { let left = 0; j.cells.forEach(c => { if (!c.done) left += 1 - c.prog; }); return Math.ceil(left * WORKS[j.type].days / Math.max(.1, jobSpeed(s, j))); }
+
+  function finishCell(s, j, out) {
+    const jc = j.cells[j.idx], c = at(s, jc.x, jc.z), w = WORKS[j.type];
+    let sk = 0; j.staff.forEach(id => { const m = s.staff.find(q => q.id === id); if (m) sk = Math.max(sk, m[w.skill]); });
+    const q = Math.round(clamp(PLANS[j.plan].q + sk * 1.2 + jc.bonus + rnd(-4, 4), 10, 100));
+    jc.done = true; jc.q = q; jc.prog = 1; s.stats.built++;
+    if (j.type === 'dredge') c.depth = Math.min(3, c.depth + 1);
+    else if (j.type === 'tetra') c.tetra = q;
+    else if (j.type === 'repair') { c.hp = 100; c.q = Math.max(c.q, q); }
+    else { c.type = j.type; c.q = q; c.hp = 100; }
+    j.idx++;
+    out.push({ k: 'cell', job: j, x: jc.x, z: jc.z, q });
+    if (j.idx >= j.cells.length) finishJob(s, j, out);
+  }
+  function finishJob(s, j, out) {
+    const avg = Math.round(j.cells.reduce((a, c) => a + c.q, 0) / j.cells.length), late = j.own ? 0 : Math.max(0, s.day - j.due);
+    let pay = j.price, rep = Math.round(j.cells.length * 4 * avg / 70), notes = [];
+    if (!j.own) {
+      if (late) { const cut = Math.min(.4, late * .02); pay = Math.round(pay * (1 - cut)); rep = Math.round(rep * .4) - 3; notes.push(`${late}日おくれで減額`); }
+      if (j.minq && avg < j.minq) { pay = Math.round(pay * .75); rep -= 8; notes.push(`要求品質${j.minq}に届かず減額`); }
+      else if (avg >= 85) { const b = Math.round(pay * .12); pay += b; rep += 4; notes.push(`優良工事のほうび +${b}万円`); }
+    } else rep = Math.round(rep * .5);
+    s.money += pay; s.stats.earned += pay; s.rep = Math.max(0, s.rep + rep);
+    j.staff.forEach(id => {
+      const m = s.staff.find(q => q.id === id); if (!m) return;
+      m.exp += j.cells.length; const k = WORKS[j.type].skill;
+      while (m.exp >= 4 && m[k] < 10) { m.exp -= 4; m[k]++; notes.push(`${m.name}の「${SKILL[k]}」が${m[k]}に`); }
+    });
+    s.jobs = s.jobs.filter(q => q !== j);
+    out.push({ k: 'job', job: j, avg, pay, rep, notes });
+  }
+  // 自分で施工した結果（0〜100点）を今のマスに反映
+  function applyHand(s, j, score) {
+    const c = j.cells[j.idx]; if (!c || c.hand) return;
+    c.hand = true; c.bonus = Math.round(-12 + score * .3); c.prog = Math.min(.98, c.prog + .2 + score / 100 * .5);
+  }
+
+  // ---- 波 ----
+  function field(s, S, dir) {
+    const E = new Array(W * H); let prev = new Array(W).fill(S);
+    const pick = (a, x) => { const i = Math.floor(x), f = x - i, g = k => (k < 0 || k >= W) ? S * .5 : a[k]; return g(i) * (1 - f) + g(i + 1) * f; };
+    for (let z = H - 1; z >= 0; z--) {
+      const cur = new Array(W);
+      for (let x = 0; x < W; x++) {
+        const e = .76 * pick(prev, x - dir) + .12 * pick(prev, x - dir - 1) + .12 * pick(prev, x - dir + 1), c = at(s, x, z);
+        E[z * W + x] = e;
+        cur[x] = c.type === 'caisson' && c.hp > 0 ? e * .1 : e * (c.depth === 1 ? .96 : .995);
+      }
+      prev = cur;
+    }
+    return E;
+  }
+  function calmMap(s) {
+    const a = [-.35, 0, .35].map(d => field(s, 30, d));
+    return a[0].map((_, i) => (a[0][i] + a[1][i] + a[2][i]) / 3);
+  }
+  // 沖から岸壁まで、どの深さの船が通れるか
+  function route(s, x, lv) {
+    const start = 1 * W + x, prev = {}, q = [start], ok = i => { const c = s.cells[i]; return !(c.type && c.type !== 'x') && c.depth >= lv; };
+    if (!ok(start)) return null; prev[start] = -1;
+    while (q.length) {
+      const i = q.shift(), cx = i % W, cz = (i - cx) / W;
+      if (cz === H - 1) { const path = []; for (let k = i; k !== -1; k = prev[k]) path.push({ x: k % W, z: Math.floor(k / W) }); return path; }
+      for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+        const nx = cx + dx, nz = cz + dz, n = nz * W + nx;
+        if (nx < 0 || nx >= W || nz < 1 || nz >= H || prev[n] !== undefined || !ok(n)) continue;
+        prev[n] = i; q.push(n);
+      }
+    }
+    return null;
+  }
+  function berths(s) {
+    const calm = calmMap(s), r = [];
+    for (let x = 0; x < W; x++) {
+      const c = at(s, x, 0); if (c.type !== 'quay') continue;
+      let lv = 0; if (c.hp > 0) for (let k = 3; k > 0; k--) if (route(s, x, k)) { lv = k; break; }
+      const cf = clamp(1.12 - calm[W + x] / 27, .15, 1);
+      r.push({ x, lv, calm: cf, income: Math.round(BERTH[lv] * cf * (.5 + c.hp / 200)) });
+    }
+    return r;
+  }
+
+  // ---- 台風 ----
+  function planTyphoon(s) {
+    // 1・2年目は秋に1回。3年目からは夏と秋の2回
+    let y = Math.floor(s.day / YEAR), late = true;
+    if (s.typhoon) { if (s.typhoon.late) { y++; late = y < 2; } } else late = y < 2;
+    s.typhoon = { day: y * YEAR + (late ? irnd(52, 62) : irnd(30, 38)), late, S: Math.round(Math.min(125, 52 + y * 12 + rnd(0, 10) - (late ? 0 : 8))), dir: Math.round(rnd(-.6, .6) * 100) / 100 };
+  }
+  // k=0,1,2 の3回に分けて押し寄せる。壊れた所から次の波が入る
+  function surge(s, k, rep) {
+    const t = s.typhoon, S = t.S * [.72, .88, 1][k], E = field(s, S, t.dir), broken = [];
+    s.cells.forEach((c, i) => {
+      if (c.type === 'caisson') {
+        const side = [at(s, c.x - 1, c.z), at(s, c.x + 1, c.z)].filter(n => n && n.type === 'caisson').length;
+        const load = E[i] * (c.tetra ? .66 - c.tetra * .0018 : 1), str = 14 + c.q * .5 + side * 2, d = Math.max(0, load - str) * 2.2;
+        if (d > 0) { c.hp = Math.max(0, Math.round(c.hp - d)); rep.damaged[i] = c.q; if (!c.hp) { broken.push({ x: c.x, z: c.z }); c.type = null; c.tetra = 0; rep.lost++; if (c.q < 60) rep.shoddy++; } }
+      } else if (c.type === 'quay' && c.hp > 0) {
+        const d = Math.max(0, E[i] - (16 + c.q * .3)) * 1.1;
+        if (d > 0) { c.hp = Math.max(0, Math.round(c.hp - d)); rep.damaged[i] = c.q; }
+      }
+    });
+    let f = 0; for (let x = 0; x < W; x++) f += Math.max(0, E[x] - 26);
+    rep.flood = Math.max(rep.flood, f);
+    return { E, broken };
+  }
+  const newReport = () => ({ damaged: {}, lost: 0, shoddy: 0, flood: 0 });
+  function endTyphoon(s, rep) {
+    const t = s.typhoon, before = s.pop, r = rank(s);
+    // 波で運ばれた砂が、掘った所にたまる
+    rep.silt = 0;
+    s.cells.forEach(c => { if (!c.type && c.z >= 1 && c.depth > (c.z >= 8 ? 3 : c.z >= 5 ? 2 : 1) && Math.random() < t.S / 700) { c.depth--; rep.silt++; } });
+    s.pop = Math.max(500, Math.round(s.pop * (1 - Math.min(.3, rep.flood / 1400))));
+    const safe = rep.flood < 12;
+    rep.S = t.S; rep.popLoss = Math.round(before - s.pop); rep.hurt = Object.keys(rep.damaged).length;
+    rep.claim = rep.shoddy * 260; rep.grant = safe ? 500 + r * 400 : rep.flood < 90 ? 250 : 0;
+    rep.rep = (safe ? 22 : rep.flood < 90 ? 8 : 0) - rep.shoddy * 7;
+    s.money += rep.grant - rep.claim; s.rep = Math.max(0, s.rep + rep.rep);
+    s.stats.typhoons++; if (safe && t.S >= 90) s.stats.perfect++;
+    planTyphoon(s);
+    return rep;
+  }
+
+  // ---- 1日すすめる ----
+  function tick(s) {
+    const out = []; s.day++;
+    const m = date(s).month;
+    s.rough = Math.random() < (m === 9 || m === 12 || m <= 2 ? .2 : .1);
+    if (!s.rough) s.jobs.slice().forEach(j => {
+      let p = jobSpeed(s, j) / WORKS[j.type].days;
+      while (p > 0 && s.jobs.includes(j)) { const c = j.cells[j.idx], use = Math.min(p, 1 - c.prog); c.prog += use; p -= use; if (c.prog >= .9999) finishCell(s, j, out); else break; }
+    });
+    if (s.day % MONTH === 0) monthly(s, out);
+    if (s.typhoon.day - s.day === 14) out.push({ k: 'warn' });
+    if (s.day >= s.typhoon.day) out.push({ k: 'typhoon' });
+    const ch = CHAPTERS[s.chapter];
+    if (ch && ch.goals.every(g => g.v(s) >= g.n)) { s.money += ch.reward; s.chapter++; out.push({ k: 'chapter', ch, last: s.chapter >= CHAPTERS.length }); }
+    return out;
+  }
+  function monthly(s, out) {
+    const r0 = berths(s), inc = r0.reduce((a, b) => a + b.income, 0), wages = s.staff.reduce((a, p) => a + wage(p), 0);
+    const ships = Object.values(s.ships).reduce((a, l) => a + l * 14, 0), interest = Math.round(s.loan * .015);
+    s.money += inc - wages - ships - interest;
+    const target = 800 + inc * 9; s.pop += (target - s.pop) * (target > s.pop ? .1 : .03);
+    refreshOffers(s); if ((s.day / MONTH) % 3 === 0) refreshHires(s);
+    const rep = { k: 'month', inc, wages, ships, interest, net: inc - wages - ships - interest };
+    s.last = rep; out.push(rep);
+    if (s.money < -1500) { s.money += 3500; s.loan += 3500; s.rep = Math.max(0, s.rep - 20); out.push({ k: 'bail' }); }
+  }
+
+  function upgrade(s, id) { const l = s.ships[id], c = SHIP_COST[l + 1]; if (!c || s.money < c) return false; s.money -= c; s.ships[id]++; return true; }
+  function hire(s, id) { const p = s.hires.find(h => h.id === id); if (!p || s.money < 200 || s.staff.length >= 12) return false; s.money -= 200; s.staff.push(p); s.hires = s.hires.filter(h => h !== p); return true; }
+  function borrow(s) { if (s.loan + 1000 > 3000 * (rank(s) + 1)) return false; s.loan += 1000; s.money += 1000; return true; }
+  function repay(s) { const a = Math.min(1000, s.loan); if (!a || s.money < a) return false; s.loan -= a; s.money -= a; return true; }
+
+  const SKILL = { dig: '掘る', lift: 'すえる', stack: '積む' };
+  const Sim = { W, H, MONTH, YEAR, WORKS, SHIPS, SHIP_COST, SHIP_SPEED, PLANS, RANKS, CHAPTERS, DEPTH_M, BERTH_NAME, SKILL, create, rank, date, at, count, canPlace, places, seals, busy,
+    matCost, shipBusy, idle, startJob, jobSpeed, eta, applyHand, field, calmMap, route, berths, surge, newReport, endTyphoon, tick, upgrade, hire, borrow, repay, wage, refreshOffers };
+  if (typeof module !== 'undefined') module.exports = Sim; else root.Sim = Sim;
+})(this);
+</script>
+<script>// 3Dの港。Sim の状態を受けとって描くだけで、ゲームの数値は変えない。
+(function () {
+  const T = THREE, C = 4, W = Sim.W, H = Sim.H;
+  const wx = x => (x - (W - 1) / 2) * C, wz = z => (z + .5) * C;
+  const mats = {};
+  const mat = (c, o) => { const k = c + JSON.stringify(o || 0); return mats[k] || (mats[k] = new T.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o))); };
+  function box(w, h, d, c, x, y, z, p) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); m.position.set(x || 0, y || 0, z || 0); m.castShadow = m.receiveShadow = true; if (p) p.add(m); return m; }
+  function cyl(a, b, h, n, c, x, y, z, p) { const m = new T.Mesh(new T.CylinderGeometry(a, b, h, n), mat(c)); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; if (p) p.add(m); return m; }
+  const noise = (x, z) => Math.sin(x * .31 + z * .17) * .5 + Math.sin(x * .13 - z * .29 + 2) * .5;
+  function height(x, z) {
+    const head = (Math.abs(x) - 31) * .7 - Math.max(0, z - 16) * .75, t = Math.max(-z, head);
+    if (t < 0) return Math.max(-7, t * .7 - .3);
+    const base = Math.min(.9, .2 + t * .5);
+    return t < 17 ? base : base + (t - 17) * .42 + (noise(x, z) + .6) * Math.min(4, (t - 17) * .3);
+  }
+  function tetraGeo() {
+    const pos = [], nor = [], dirs = [[0, 1, 0], [.94, -.33, 0], [-.47, -.33, .82], [-.47, -.33, -.82]];
+    dirs.forEach(d => {
+      const g = new T.CylinderGeometry(.2, .36, 1, 6).toNonIndexed(), v = new T.Vector3(...d).normalize();
+      g.translate(0, .42, 0); g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v)));
+      pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return g;
+  }
+
+  // ---- 船 ----
+  function hull(l, w, h, c, p) {
+    const s = new T.Shape(); s.moveTo(-l / 2, -w / 2); s.lineTo(l * .3, -w / 2); s.quadraticCurveTo(l * .46, -w * .3, l / 2, 0); s.quadraticCurveTo(l * .46, w * .3, l * .3, w / 2); s.lineTo(-l / 2, w / 2);
+    const m = new T.Mesh(new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), mat(c)); m.rotation.x = -Math.PI / 2; m.position.y = -.35; m.castShadow = true; p.add(m); return m;
+  }
+  function boat(lv) {
+    const g = new T.Group();
+    if (lv === 1) { hull(3, 1.1, .8, 0xf5f3ec, g); box(.8, .7, .7, 0x2a6f97, -.5, .8, 0, g); cyl(.04, .04, 1.6, 4, 0x444444, .5, 1.1, 0, g); }
+    if (lv === 2) { hull(6.6, 1.9, 1.3, 0x27506b, g); box(1.1, 1.5, 1.5, 0xf5f3ec, -2.4, 1.7, 0, g); box(3.4, .35, 1.4, 0xc9542f, .5, 1.1, 0, g); cyl(.2, .25, .8, 8, 0xc9542f, -2.6, 2.8, 0, g); }
+    if (lv === 3) {
+      hull(11, 2.7, 1.9, 0x9c2f22, g); box(1.2, 2.6, 2.2, 0xf5f3ec, -4.3, 2.7, 0, g); cyl(.28, .32, .9, 8, 0x27506b, -4.6, 4.3, 0, g);
+      const cs = [0xe0672f, 0x2f7f9c, 0xd9d4c4, 0x3f8f6a, 0xb23a48];
+      for (let i = 0; i < 5; i++) for (let k = 0; k < 2; k++) box(1.35, .75, 2, cs[(i * 2 + k * 3) % 5], -2.6 + i * 1.45, 1.95 + k * .78, 0, g);
+    }
+    return g;
+  }
+  function workShip(kind) {
+    const g = new T.Group(), deck = { grab: 0x2f6f6a, crane: 0xd8d2c2, barge: 0x6d6a63, pile: 0x3f5f86 }[kind];
+    box(6, .9, 3, deck, 0, .1, 0, g); box(5.8, .12, 2.8, 0x8d8676, 0, .6, 0, g); box(1.2, 1.1, 1.5, 0xf5f3ec, -2.1, 1.2, 0, g); box(1.22, .3, 1.52, 0x24465a, -2.1, 1.4, 0, g);
+    const arm = new T.Group(); arm.position.set(.6, .7, 0); g.add(arm); box(1.2, .9, 1.2, 0xe5482d, 0, .4, 0, arm);
+    const jib = new T.Group(); jib.position.y = .7; arm.add(jib); const L = kind === 'crane' ? 6.4 : 5;
+    if (kind === 'pile') { box(.4, 5.4, .4, 0xe5482d, 2.4, 2.3, 0, jib); g.ham = box(.7, .9, .7, 0x333a40, 2.8, 4, 0, jib); }
+    else {
+      const b = box(.28, L, .28, 0xe5482d, 0, L / 2, 0, jib); if (kind === 'crane') { b.position.z = .4; box(.28, L, .28, 0xe5482d, 0, L / 2, -.4, jib); }
+      jib.rotation.z = -.75; const tip = [Math.sin(.75) * L, .7 + Math.cos(.75) * L];
+      g.rope = cyl(.04, .04, 1, 4, 0x222222, tip[0], tip[1], 0, arm); g.tip = tip;
+      g.load = kind === 'grab' ? box(.9, .8, .9, 0x333a40, tip[0], 0, 0, arm) : kind === 'crane' ? box(1.6, 1.3, 1.6, 0xc9c5ba, tip[0], 0, 0, arm) : new T.Mesh(World.tetra, mat(0xc9c5ba));
+      if (kind === 'barge') { g.load.scale.setScalar(1.3); g.load.position.x = tip[0]; arm.add(g.load); for (let i = 0; i < 3; i++) { const t = new T.Mesh(World.tetra, mat(0xc9c5ba)); t.position.set(-1 + i * .1, 1.1, -.8 + i * .8); g.add(t); } }
+    }
+    g.arm = arm; return g;
+  }
+
+  const World = window.World = {
+    zoom: 1, pan: new T.Vector3(0, 0, 12), storm: 0, stormTo: 0, waveK: 1, fx: [], ships: {}, boats: [], shake: 0, tetra: null,
+    init(el) {
+      this.tetra = tetraGeo();
+      const r = this.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; el.appendChild(r.domElement);
+      const s = this.s = new T.Scene(); s.background = new T.Color(0x9fd4de); s.fog = new T.Fog(0x9fd4de, 120, 330);
+      this.cam = new T.PerspectiveCamera(32, 1, 1, 600);
+      this.hemi = new T.HemisphereLight(0xdff3fa, 0x8a7a5a, .68); s.add(this.hemi);
+      const d = this.sun = new T.DirectionalLight(0xfff0d2, .68); d.position.set(-38, 52, 34); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); d.shadow.bias = -.0008; d.shadow.normalBias = .06;
+      Object.assign(d.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 5, far: 140 }); s.add(d, d.target); d.target.position.set(0, 0, 8);
+      this.terrain(); this.water(); this.town();
+      this.dyn = new T.Group(); s.add(this.dyn);
+      this.tetras = new T.InstancedMesh(this.tetra, mat(0xbdb9ad), W * H * 9); this.tetras.castShadow = true; this.tetras.count = 0; this.tetras.frustumCulled = false; s.add(this.tetras);
+      this.tiles = new T.InstancedMesh(new T.PlaneGeometry(C * .9, C * .9).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: .78, depthWrite: false }), W * H);
+      for (let i = 0; i < W * H; i++) this.tiles.setColorAt(i, new T.Color(0xffffff)); // 最初の描画より前に色の入れ物を作る
+      this.tiles.count = 0; this.tiles.frustumCulled = false; this.tiles.renderOrder = 5; this.tiles.material.depthTest = false; s.add(this.tiles);
+      for (const k of ['grab', 'crane', 'barge', 'pile']) { const g = this.ships[k] = workShip(k); g.home = new T.Vector3(-23 + ['grab', 'crane', 'barge', 'pile'].indexOf(k) * 7.5, 0, 44 + (k.length % 2) * 1.5); g.position.copy(g.home); g.scale.setScalar(.82); s.add(g); }
+      this.particles(); addEventListener('resize', () => this.size()); this.size();
+    },
+    size() { const e = this.r.domElement.parentElement, w = e.clientWidth || 1, h = e.clientHeight || 1; this.r.setSize(w, h); this.cam.aspect = w / h; this.look(); },
+    look() {
+      const c = this.cam, half = Math.tan(c.fov * Math.PI / 360), fit = Math.max(24 / (half * c.aspect), 36 / half); // 横幅48か縦幅72が入る距離
+      const d = Math.min(230, fit) / this.zoom; this.pan.x = Math.max(-26, Math.min(26, this.pan.x)); this.pan.z = Math.max(-14, Math.min(36, this.pan.z));
+      c.position.set(this.pan.x + d * .16, d * .66, this.pan.z + d * .74); c.lookAt(this.pan.x, 0, this.pan.z); c.updateMatrixWorld();
+      this.s.fog.near = d * 1.25; this.s.fog.far = d * 1.25 + 210;
+    },
+    terrain() {
+      const g = new T.PlaneGeometry(260, 150, 104, 60).rotateX(-Math.PI / 2); g.translate(0, 0, -30); const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
+      const n = g.toNonIndexed(), q = n.attributes.position, col = [], c = new T.Color();
+      for (let i = 0; i < q.count; i += 3) {
+        const y = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3, v = noise(q.getX(i) * 3, q.getZ(i) * 3) * .03;
+        c.set(y < .55 ? 0xe6d6aa : y < 1.3 ? 0xb4b987 : y < 7 ? 0x7b9c6c : 0x5f8763).offsetHSL(0, 0, v); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+      }
+      n.setAttribute('color', new T.Float32BufferAttribute(col, 3)); n.computeVertexNormals();
+      const m = new T.Mesh(n, new T.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; this.s.add(m);
+      const trees = [], o = new T.Object3D(); for (let i = 0; i < 1500 && trees.length < 420; i++) { const x = (Math.sin(i * 91.7) * 43758 % 1) * 95, z = 24 - Math.abs(Math.sin(i * 47.3) * 12543 % 1) * 105, y = height(x, z); if (y > 1.7) trees.push([x, y, z]); }
+      const a = new T.InstancedMesh(new T.ConeGeometry(1, 2.8, 6), mat(0x3b7048), trees.length); a.castShadow = true; a.frustumCulled = false;
+      trees.forEach(([x, y, z], i) => { const k = .7 + (i * 37 % 10) / 14; o.position.set(x, y + k * 1.2, z); o.scale.set(k, k, k); o.updateMatrix(); a.setMatrixAt(i, o.matrix); }); this.s.add(a);
+      const l = new T.Group(); l.position.set(35, height(35, 15), 15); this.s.add(l); cyl(.7, 1.1, 5, 10, 0xf7f5ef, 0, 2.5, 0, l); cyl(.86, .92, .9, 10, 0xe5482d, 0, 2.6, 0, l); cyl(.6, .6, .9, 8, 0xffe9a8, 0, 5.4, 0, l); cyl(0, .9, .8, 8, 0xe5482d, 0, 6.2, 0, l);
+      box(W * C + 4, .25, 3, 0x6f7376, 0, .95, -3.4); this.s.add(box(W * C + 4, .1, 2.2, 0x6f7376, 0, 1, -3.6));
+    },
+    water() {
+      const nx = 96, nz = 74, g = new T.PlaneGeometry(260, 200, nx, nz).rotateX(-Math.PI / 2); g.translate(0, 0, 70);
+      // 港の中を細かくするため、中央へ頂点を寄せる
+      const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 130, v = (p.getZ(i) + 30) / 200; p.setX(i, Math.sign(u) * Math.pow(Math.abs(u), 1.55) * 130); p.setZ(i, -8 + Math.pow(v, 1.5) * 200); }
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(p.count * 3), 3));
+      this.wg = g; this.wBase = new Float32Array(p.array); this.wk = new Float32Array(p.count).fill(1);
+      const m = new T.Mesh(g, new T.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 70, specular: 0x335a60 })); m.receiveShadow = true; m.frustumCulled = false; this.s.add(m);
+    },
+    paintWater(s, E, ref) {
+      const p = this.wBase, col = this.wg.attributes.color.array, c = new T.Color(), pal = [new T.Color(0x8fd9cf), new T.Color(0x52bdbd), new T.Color(0x2291a3), new T.Color(0x14647f), new T.Color(0x0f5470)];
+      const dep = (x, z) => { x = Math.max(0, Math.min(W - 1, x)); if (z < 0) return .5; if (z >= H) return 3.4; return s.cells[z * W + x].depth; };
+      const en = (x, z) => { if (z >= H) return 1; x = Math.max(0, Math.min(W - 1, x)); z = Math.max(0, z); return E[z * W + x] / ref; };
+      for (let i = 0; i < this.wk.length; i++) {
+        const gx = p[i * 3] / C + (W - 1) / 2, gz = p[i * 3 + 2] / C - .5, x0 = Math.floor(gx), z0 = Math.floor(gz), fx = gx - x0, fz = gz - z0;
+        const bi = f => (f(x0, z0) * (1 - fx) + f(x0 + 1, z0) * fx) * (1 - fz) + (f(x0, z0 + 1) * (1 - fx) + f(x0 + 1, z0 + 1) * fx) * fz;
+        const d = Math.max(0, Math.min(3.99, bi(dep))), k = Math.floor(d); c.copy(pal[k]).lerp(pal[Math.min(4, k + 1)], d - k); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        this.wk[i] = Math.max(.12, Math.min(1.1, bi(en)));
+      }
+      this.wg.attributes.color.needsUpdate = true;
+    },
+    town() {
+      const slots = this.slots = []; for (let z = -6.5; z > -30; z -= 3) for (let x = -34; x <= 34; x += 2.9) { const j = noise(x * 5, z * 7); slots.push([x + j * .6, z + noise(z * 9, x * 3) * .5, Math.abs(x) * .55 - z + j * 3]); }
+      slots.sort((a, b) => a[2] - b[2]); const n = slots.length;
+      const b = this.hb = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat(0xffffff), n), r = this.hr = new T.InstancedMesh(new T.ConeGeometry(.78, 1, 4).rotateY(Math.PI / 4), mat(0xffffff), n);
+      const cb = [0xf4ecdc, 0xe8dcc3, 0xfaf7f0, 0xd6dcd9], cr = [0x34586e, 0x8c4033, 0x4b5560, 0x3b6f6a, 0xb5573a], c = new T.Color();
+      for (let i = 0; i < n; i++) { b.setColorAt(i, c.set(cb[i * 7 % 4])); r.setColorAt(i, c.set(cr[i * 11 % 5])); }
+      for (const m of [b, r]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.s.add(m); }
+    },
+    paintTown(pop) {
+      const n = Math.min(this.slots.length, Math.round(24 + Math.sqrt(Math.max(0, pop - 500)) * 2.1)), o = new T.Object3D(), tall = Math.max(0, Math.min(46, Math.floor((pop - 2200) / 180)));
+      this.slots.slice(0, n).forEach(([x, z], i) => {
+        const big = i < tall && z > -20, w = big ? 2.1 : 1.6 + (i * 13 % 5) * .1, d = big ? 2 : 1.5, hh = big ? 2.6 + (i * 29 % 7) * .55 + Math.min(4, pop / 5000) : 1.15, y = height(x, z);
+        o.rotation.y = big ? 0 : (i * 17 % 7 - 3) * .05; o.position.set(x, y + hh / 2 - .15, z); o.scale.set(w, hh, d); o.updateMatrix(); this.hb.setMatrixAt(i, o.matrix);
+        o.position.y = y + hh - .15 + (big ? .1 : .35); o.scale.set(w * 1.02, big ? .2 : .75, d * 1.06); o.updateMatrix(); this.hr.setMatrixAt(i, o.matrix);
+      });
+      this.hb.count = this.hr.count = n; this.hb.instanceMatrix.needsUpdate = this.hr.instanceMatrix.needsUpdate = true;
+    },
+    // 工事や台風で形が変わったときだけ呼ぶ
+    rebuild(s) {
+      this.state = s; const g = this.dyn; while (g.children.length) { const c = g.children[0]; g.remove(c); c.traverse(m => m.geometry && m.geometry !== this.tetra && m.geometry.dispose()); }
+      const bl = {}; this.berths = Sim.berths(s); this.berths.forEach(b => { bl[b.x] = b; });
+      const o = new T.Object3D(); let n = 0;
+      s.cells.forEach(c => {
+        if (!c.type) return; const X = wx(c.x), Z = wz(c.z), k = c.hp / 100;
+        if (c.type === 'caisson') {
+          const q = new T.Group(); q.position.set(X, 0, Z); g.add(q); box(4.6, 1.6, 4.4, 0x8d8676, 0, -2.4, 0, q); box(3.92, 3.4, 3, 0xcfcabd, 0, .1, 0, q); box(3.92, 1, .8, 0xe0dccf, 0, 2.2, 1, q); box(.12, .06, 2.1, 0x9b968a, 0, 1.83, -.4, q);
+          if (c.x % 4 === 1) { cyl(.16, .2, 1.4, 6, c.x < 7 ? 0xe5482d : 0xf7f5ef, 0, 2.4, -.8, q); }
+          q.rotation.set((1 - k) * .16, 0, (1 - k) * .1 * (c.x % 2 ? 1 : -1)); q.position.y = -(1 - k) * .8;
+          if (c.tetra) for (let i = 0; i < 9; i++) { const a = i * 2.4 + c.x; o.position.set(X - 1.5 + (i % 3) * 1.5 + Math.sin(a) * .2, i < 3 ? 1 : i < 6 ? .2 : -.5, Z + 1.9 + Math.floor(i / 3) * .85); o.rotation.set(a, a * 1.7, a * .6); o.scale.setScalar(1.25); o.updateMatrix(); this.tetras.setMatrixAt(n++, o.matrix); }
+        } else {
+          const q = new T.Group(); q.position.set(X, 0, Z); g.add(q); const b = bl[c.x] || { lv: 0 };
+          box(C, 5, 5.4, k > .5 ? 0xc6c1b3 : 0x9a9488, 0, -1.4, -.7, q); box(C, .5, .35, 0x3a4046, 0, .7, 1.95, q); box(.35, .4, .35, 0xe5482d, -1.2, 1.3, 1.5, q); box(.35, .4, .35, 0xe5482d, 1.2, 1.3, 1.5, q);
+          if (c.hp <= 0) { q.rotation.x = .12; q.position.y = -.9; }
+          else if (b.lv === 1) { box(2.6, 1.3, 1.8, 0xf0ebdd, 0, 1.7, -2, q); box(2.9, .2, 2.1, 0x2f7f9c, 0, 2.4, -2, q); }
+          else if (b.lv === 2) { box(3.4, 1.8, 2, 0xe9e2d0, 0, 2, -2.1, q); box(3.6, .3, 2.2, 0xb5573a, 0, 3, -2.1, q); const a = cyl(.12, .16, 4, 6, 0xe5482d, 1.4, 3, .6, q); box(.16, .16, 3.4, 0xe5482d, 1.4, 4.9, 1.6, q); }
+          else if (b.lv === 3) { for (const [x, z] of [[-1.4, -1.2], [1.4, -1.2], [-1.4, 1.2], [1.4, 1.2]]) box(.26, 5.6, .26, 0xe5482d, x, 3.8, z, q); box(3.1, .35, .3, 0xe5482d, 0, 6.6, 1.2, q); box(3.1, .35, .3, 0xe5482d, 0, 6.6, -1.2, q); box(.5, .4, 8, 0xe5482d, 0, 7, 2, q); box(1, .8, 1, 0xf5f3ec, 0, 6.4, .4, q); const cs = [0x2f7f9c, 0xe0672f, 0x3f8f6a]; for (let i = 0; i < 3; i++) box(.95, .8, 1.8, cs[(i + c.x) % 3], -1.1 + i * 1.1, 1.5, -2.2, q); }
+        }
+      });
+      this.tetras.count = n; this.tetras.instanceMatrix.needsUpdate = true;
+      this.paintWater(s, Sim.calmMap(s), 30); this.paintTown(s.pop);
+    },
+    setTiles(list) { const o = new T.Object3D(), c = new T.Color(); list.forEach((t, i) => { o.position.set(wx(t.x), t.y || (t.z === 0 ? 1.3 : .7), wz(t.z)); o.updateMatrix(); this.tiles.setMatrixAt(i, o.matrix); this.tiles.setColorAt(i, c.set(t.c)); }); this.tiles.count = list.length; this.tiles.instanceMatrix.needsUpdate = true; if (this.tiles.instanceColor) this.tiles.instanceColor.needsUpdate = true; },
+    pick(px, py) {
+      const r = this.r.domElement.getBoundingClientRect(), v = new T.Vector2((px - r.left) / r.width * 2 - 1, 1 - (py - r.top) / r.height * 2), rc = new T.Raycaster(); rc.setFromCamera(v, this.cam);
+      const p = new T.Vector3(); if (!rc.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -.7), p)) return null;
+      const x = Math.floor(p.x / C + W / 2), z = Math.floor(p.z / C); return x < 0 || z < 0 || x >= W || z >= H ? null : { x, z };
+    },
+    screen(x, z, y) { const v = new T.Vector3(wx(x), y || 3, wz(z)).project(this.cam), e = this.r.domElement; return { x: (v.x + 1) / 2 * e.clientWidth, y: (1 - v.y) / 2 * e.clientHeight }; },
+    particles() {
+      const n = this.pn = 420, g = new T.BufferGeometry(); this.pp = new Float32Array(n * 3).fill(-99); this.pv = new Float32Array(n * 3); this.pl = new Float32Array(n); this.pi = 0;
+      g.setAttribute('position', new T.BufferAttribute(this.pp, 3)); this.pts = new T.Points(g, new T.PointsMaterial({ color: 0xf4fbfb, size: .75, transparent: true, opacity: .9 })); this.pts.frustumCulled = false; this.s.add(this.pts);
+      const m = 700, a = new Float32Array(m * 6); for (let i = 0; i < m; i++) { const x = Math.random() * 120 - 60, y = Math.random() * 60, z = Math.random() * 100 - 35; a.set([x, y, z, x + .7, y + 2.6, z + .5], i * 6); }
+      const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(a, 3)); this.rain = new T.LineSegments(rg, new T.LineBasicMaterial({ color: 0xcfe4ea, transparent: true, opacity: .45 })); this.rain.frustumCulled = false; this.rain.visible = false; this.s.add(this.rain);
+    },
+    splash(x, z, n, p) { for (let i = 0; i < n; i++) { const k = this.pi = (this.pi + 1) % this.pn, a = Math.random() * 6.28, v = Math.random() * p; this.pp.set([wx(x) + (Math.random() - .5) * 3.6, .8, wz(z) + Math.random() * 1.6], k * 3); this.pv.set([Math.cos(a) * v * .35, v * 1.3 + p * .3, Math.sin(a) * v * .35], k * 3); this.pl[k] = 1.6; } },
+    // 台風の大波を1つ沖から走らせる
+    bigWave(S) { this.fx.push({ z: 62, h: S / 22 }); },
+    clearBoats() { this.boats.forEach(b => this.s.remove(b.m)); this.boats = []; },
+    traffic(dt) {
+      const s = this.state; if (!s) return; this.tb = (this.tb || 0) - dt;
+      const open = this.storm < .1 ? this.berths.filter(b => b.lv && !this.boats.some(k => Math.abs(k.x - b.x) < (b.lv === 3 ? 3 : 1))) : [];
+      if (this.tb < 0 && open.length && this.boats.length < 6) {
+        this.tb = 2.5; const b = open[Math.floor(Math.random() * open.length)], path = Sim.route(s, b.x, b.lv);
+        if (path) { const m = boat(b.lv), pts = path.map(c => new T.Vector3(wx(c.x), 0, wz(c.z))); pts.unshift(new T.Vector3(pts[0].x, 0, 85)); pts[pts.length - 1].z -= 1.2 - b.lv * .4; this.s.add(m); this.boats.push({ m, x: b.x, lv: b.lv, c: new T.CatmullRomCurve3(pts, false, 'catmullrom', .15), t: 0, st: 0, w: 0 }); }
+      }
+      this.boats = this.boats.filter(b => {
+        const sp = dt * 7 / b.c.getLength() * (this.storm > .1 ? 3 : 1);
+        if (b.st === 0) { b.t += sp * (b.t > .85 ? .5 : 1); if (b.t >= 1) { b.t = 1; b.st = 1; b.w = 5 + Math.random() * 5; } } else if (b.st === 1) { b.w -= dt; if (b.w < 0 || this.storm > .1) b.st = 2; } else b.t -= sp;
+        if (b.t <= 0 && b.st === 2) { this.s.remove(b.m); b.m.traverse(m => m.geometry && m.geometry.dispose()); return false; }
+        const p = b.c.getPointAt(Math.max(0, Math.min(1, b.t))), q = b.c.getTangentAt(Math.max(0, Math.min(1, b.t))); b.m.position.set(p.x, Math.sin(this.t * 1.7 + b.x) * .1, p.z);
+        let want = Math.atan2(-q.z, q.x) + (b.st === 2 ? Math.PI : 0); if (b.st === 1 || b.t > .93) want = 0; let d = (want - b.m.rotation.y) % 6.283; if (d > 3.1416) d -= 6.283; if (d < -3.1416) d += 6.283; b.m.rotation.y += d * Math.min(1, dt * 2.5); b.m.rotation.x = Math.sin(this.t * 1.3 + b.x) * .03; return true;
+      });
+    },
+    workers(dt) {
+      const s = this.state; if (!s) return; const v = new T.Vector3();
+      for (const k in this.ships) {
+        const g = this.ships[k], j = s.jobs.find(q => Sim.WORKS[q.type].ship === k), c = j && j.cells[j.idx], on = c && !s.rough && this.storm < .1;
+        const cz = c ? (c.z === 0 ? 1.45 : c.z) : 0; if (c && this.storm < .1) v.set(wx(c.x) - 4.2, 0, wz(cz) + .4); else v.copy(g.home); if (this.storm > .1) v.set(-26 + g.home.x * .1, 0, 5 + g.home.x * -.2);
+        const far = g.position.distanceTo(v); if (far > .05) g.position.lerp(v, Math.min(1, dt * 1.6));
+        g.position.y = Math.sin(this.t * 1.4 + g.home.x) * .12; g.rotation.z = Math.sin(this.t * 1.1 + g.home.x) * .02; g.scale.setScalar(.82 + (s.ships[k] - 1) * .1);
+        const w = this.t * 1.5 + g.home.x, busy = on && far < 1.5; let y = 3.2;
+        if (busy) { g.arm.rotation.y = (k === 'grab' ? Math.sin(w * .8) * .7 + .1 : Math.sin(w * .5) * .15) - (c.z === 0 ? -.5 : 0); y = 1.4 + Math.cos(w * 1.6) * 2.2; if (g.ham) g.ham.position.y = 3.6 + Math.abs(Math.sin(w * 2.4)) * 1.5; if (Math.random() < dt * 1.6) this.splash(c.x, c.z, 4, 3); }
+        if (g.rope) { g.load.position.y = y; g.rope.scale.y = Math.max(.1, g.tip[1] - y); g.rope.position.y = (g.tip[1] + y) / 2; }
+      }
+    },
+    frame(dt) {
+      this.t = (this.t || 0) + dt; this.storm += (this.stormTo - this.storm) * Math.min(1, dt * 1.2); const st = this.storm;
+      const sky = this.s.background.set(0x9fd4de).lerp(new T.Color(0x41535f), st); this.s.fog.color.copy(sky); this.sun.intensity = .68 - st * .44; this.hemi.intensity = .68 - st * .2;
+      const a = this.wg.attributes.position.array, b = this.wBase, rough = this.state && this.state.rough ? 1.7 : 1, amp = (.3 * rough) + st * 1.5, t = this.t;
+      this.fx = this.fx.filter(w => (w.z -= dt * 26) > -6);
+      for (let i = 0, n = this.wk.length; i < n; i++) {
+        const x = b[i * 3], z = b[i * 3 + 2], k = this.wk[i]; let y = (Math.sin(x * .32 + t * 1.1) * .4 + Math.sin(z * .42 + t * 1.6 + x * .1) * .6 + Math.sin((x - z) * .7 + t * 2.1) * .25) * amp * k;
+        for (const w of this.fx) { const d = z - w.z; if (d > -9 && d < 9) y += w.h * k * Math.exp(-d * d / 9); }
+        a[i * 3 + 1] = y - .1;
+      }
+      this.wg.attributes.position.needsUpdate = true;
+      for (let i = 0; i < this.pn; i++) if (this.pl[i] > 0) { this.pl[i] -= dt; this.pv[i * 3 + 1] -= 12 * dt; for (let k = 0; k < 3; k++) this.pp[i * 3 + k] += this.pv[i * 3 + k] * dt; if (this.pl[i] <= 0 || this.pp[i * 3 + 1] < -1) { this.pl[i] = 0; this.pp[i * 3 + 1] = -99; } }
+      this.pts.geometry.attributes.position.needsUpdate = true;
+      this.rain.visible = st > .15 || (this.state && this.state.rough); if (this.rain.visible) { this.rain.position.y = -(t * 60 % 26); this.rain.material.opacity = Math.max(.18, st * .5); }
+      this.traffic(dt); this.workers(dt);
+      if (this.shake > 0) { this.shake -= dt; this.look(); this.cam.position.x += (Math.random() - .5) * this.shake; this.cam.position.y += (Math.random() - .5) * this.shake; }
+      this.r.render(this.s, this.cam);
+    }
+  };
+})();
+</script>
+<script>// 「自分で施工する」ミニゲーム。海の断面を見ながら操作し、0〜100点を返す。
+(function () {
+  const INFO = {
+    caisson: ['ケーソンをすえる', '押している間だけ水が入って沈む。ゆれが線に合ったときに、そっと着底させる', '押して注水'],
+    dredge:  ['海底を掘る', 'グラブが掘りたい山の上に来たら押す。赤い線より深く掘ると減点', 'グラブを落とす'],
+    tetra:   ['ブロックを積む', '低い所をねらって落とす。すきまなく、たいらに積む', '落とす'],
+    quay:    ['杭を打つ', '針が赤い所に来たら押す。6本打つ', '打つ'],
+    repair:  ['すきまを埋める', '低い所をねらって落とす。すきまなく、たいらに積む', '落とす']
+  };
+  let raf = 0;
+  window.Mini = {
+    info: INFO,
+    play(type, wrap, done) {
+      cancelAnimationFrame(raf);
+      wrap.querySelector('h2').textContent = INFO[type][0]; wrap.querySelector('p').textContent = INFO[type][1];
+      const btn = wrap.querySelector('#miniAct'), cv = wrap.querySelector('canvas'), g = cv.getContext('2d'); btn.textContent = INFO[type][2]; btn.disabled = false;
+      const VW = 360, VH = 330, k = Math.min(2, devicePixelRatio || 1) * 1.4; cv.width = VW * k; cv.height = VH * k;
+      let hold = false, tap = false, over = 0, score = 0, t = 0, last = performance.now(), msg = '';
+      btn.onpointerdown = e => { e.preventDefault(); hold = true; tap = true; }; btn.onpointerup = btn.onpointercancel = btn.onpointerleave = () => { hold = false; };
+      btn.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { hold = tap = true; } }; btn.onkeyup = () => { hold = false; };
+      const end = (s, m) => { if (over) return; score = Math.max(0, Math.min(100, Math.round(s))); msg = m || (score >= 85 ? 'お見事！' : score >= 60 ? 'いい仕事' : score >= 35 ? 'まあまあ' : '手直しが必要…'); over = .001; btn.disabled = true; Snd.play(score >= 60 ? 'good' : 'bad'); };
+      const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+      const sea = top => { const s = g.createLinearGradient(0, 0, 0, top); s.addColorStop(0, '#9fd4de'); s.addColorStop(1, '#e3f2ee'); g.fillStyle = s; g.fillRect(0, 0, VW, top); const w = g.createLinearGradient(0, top, 0, VH); w.addColorStop(0, '#3fb0b8'); w.addColorStop(1, '#0f5470'); g.fillStyle = w; g.beginPath(); g.moveTo(0, VH); for (let x = 0; x <= VW; x += 8) g.lineTo(x, top + Math.sin(x * .05 + t * 2) * 3); g.lineTo(VW, VH); g.fill(); };
+      const dash = (x1, y1, x2, y2, c) => { g.strokeStyle = c; g.lineWidth = 2.5; g.setLineDash([7, 5]); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]); };
+      const tet = (x, y, a, s) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.fillStyle = '#d3cec1'; g.strokeStyle = '#8d8676'; g.lineWidth = 1.5; for (let i = 0; i < 3; i++) { g.rotate(2.094); g.beginPath(); g.moveTo(-7, 0); g.lineTo(-5, -20); g.lineTo(5, -20); g.lineTo(7, 0); g.closePath(); g.fill(); g.stroke(); } g.beginPath(); g.arc(0, 0, 7.5, 0, 7); g.fill(); g.restore(); };
+      const crane = (x, y) => { g.strokeStyle = '#2b3338'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, y); g.stroke(); };
+      let step;
+
+      if (type === 'caisson') {
+        let y = 62, v = 0, off = 0; const ph = Math.random() * 6, land = 262;
+        step = dt => {
+          if (!over) { v += ((hold ? 62 : 7) - v) * dt * 2.6; y += v * dt; off = Math.sin(t * 1.15 + ph) * 34 + Math.sin(t * 2.3 + ph) * 12; off *= 1 - Math.max(0, (y - 150) / 112) * .45; if (y >= land - 92) { y = land - 92; const e = Math.abs(off), hit = Math.max(0, v - 26); end(104 - e * 2.3 - hit * 1.3, hit > 20 ? '勢いよく当てすぎた' : e > 22 ? 'ずれて着底' : ''); World.shake = .2; } }
+          sea(88); g.fillStyle = '#8d8676'; g.beginPath(); g.moveTo(60, VH); g.lineTo(108, land); g.lineTo(252, land); g.lineTo(300, VH); g.fill(); R(0, 312, VW, 20, '#c9b483');
+          dash(180, 100, 180, land, '#fff'); const x = 180 + off; R(x - 48, y, 96, 92, '#d8d3c6'); R(x - 48, y, 96, 7, '#efebe0'); const f = Math.max(0, Math.min(1, (y - 40) / 130)); for (let i = 0; i < 3; i++) { R(x - 42 + i * 29, y + 12, 25, 74, '#b1ab9c'); R(x - 42 + i * 29, y + 12 + 74 * (1 - f), 25, 74 * f, '#2f96a6'); } R(x - 1.5, y + 2, 3, 90, '#e5482d');
+          g.fillStyle = '#17333d'; g.font = '700 14px sans-serif'; g.fillText('沈む速さ', 12, 24); R(76, 13, 90, 12, '#ffffff99'); R(76, 13, Math.min(90, v * 1.4), 12, v > 36 ? '#e5482d' : '#17333d');
+        };
+      } else if (type === 'dredge') {
+        const n = 9, cw = 34, x0 = 27, top = 182, goal = 250, b = Array.from({ length: n }, () => top + Math.random() * 14); let shots = 13, gy = 104, st = 0, cx = 0, lane = 0;
+        step = dt => {
+          if (st === 0) { cx = 180 + Math.sin(t * 1.25) * 148; if (tap && !over && t > .3) { lane = Math.max(0, Math.min(n - 1, Math.floor((cx - x0) / cw))); st = 1; Snd.play('crane'); } }
+          else if (st === 1) { gy += 420 * dt; if (gy >= b[lane] - 8) { b[lane] += 62; if (lane) b[lane - 1] += 2; if (lane < n - 1) b[lane + 1] += 2; st = 2; shots--; Snd.play('thud'); } } else { gy -= 420 * dt; if (gy <= 104) { gy = 104; st = 0; if (!shots || b.every(h => h >= goal - 6)) { const left = b.reduce((a, h) => a + Math.max(0, goal - h), 0), deep = b.reduce((a, h) => a + Math.max(0, h - goal - 14), 0); end(108 - left * .5 - deep * .7 + shots * 2, deep > 60 ? '掘りすぎた' : ''); } } }
+          sea(80); g.fillStyle = '#c9a869'; g.beginPath(); g.moveTo(0, VH); g.lineTo(0, 188); g.lineTo(x0, 188); b.forEach((h, i) => { g.lineTo(x0 + i * cw + 3, h); g.lineTo(x0 + i * cw + cw - 3, h); }); g.lineTo(x0 + n * cw, 188); g.lineTo(VW, 188); g.lineTo(VW, VH); g.fill(); dash(x0, goal, x0 + n * cw, goal, '#e5482d');
+          crane(cx, gy - 14); const o = st === 2 ? 0 : 11; g.fillStyle = '#2b3338'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx, gy - 18); g.lineTo(cx + s * (12 + o * .5), gy - 8); g.lineTo(cx + s * (o * .8), gy + 14); g.lineTo(cx, gy - 2); g.fill(); } R(cx - 9, gy - 22, 18, 7, '#e5482d');
+          g.fillStyle = '#17333d'; g.font = '700 14px sans-serif'; g.fillText('残り ' + shots + ' 回', 12, 24); g.fillStyle = '#fff'; g.fillText('計画の深さ', 12, goal + 20);
+        };
+      } else if (type === 'quay') {
+        const res = []; let p = 0, fall = 0, tgt = .5, wait = 0;
+        step = dt => {
+          const i = res.length; p = (Math.sin(t * (2 + i * .28)) + 1) / 2; wait -= dt;
+          if (tap && !over && wait <= 0 && i < 6 && t > .3) { const e = Math.abs(p - tgt); res.push(Math.max(0, 100 - Math.max(0, e - .05) * 280)); fall = 1; wait = .45; tgt = .25 + Math.random() * .55; Snd.play('thud'); World.shake = .12; } fall = Math.max(0, fall - dt * 3);
+          if (res.length === 6 && wait <= 0) end(res.reduce((a, c) => a + c, 0) / 6);
+          sea(130); R(0, 262, VW, 70, '#b99a62'); R(0, 118, 54, 214, '#b8b2a3');
+          for (let q = 0; q < 6; q++) { const x = 74 + q * 32, d = q < res.length ? 118 + (100 - res[q]) * .35 : 52, hh = q < res.length ? 170 : 150; if (q > res.length) continue; R(x, d, 26, hh, q < res.length ? '#4f7488' : '#7d9aa8'); R(x + 5, d, 4, hh, '#9db7c2'); if (q === res.length) { R(x - 5, 22 + (1 - fall) * 2, 36, 28, '#2b3338'); crane(x + 13, 22); } }
+          R(300, 40, 30, 230, '#ffffffcc'); R(300, 270 - (tgt + .07) * 230, 30, .14 * 230, '#e5482d'); R(292, 268 - p * 230, 46, 5, '#17333d'); g.fillStyle = '#17333d'; g.font = '700 14px sans-serif'; g.fillText(res.length + ' / 6 本', 12, 24);
+        };
+      } else {
+        const n = 6, cw = 44, x0 = 48, hs = [2, 0, 1, 0, 2, 1].sort(() => Math.random() - .5), laid = []; hs.forEach((h, i) => { for (let q = 0; q < h; q++) laid.push([i, q, i * 2 + q, 0]); });
+        let shots = 9, cx = 0, d = null; const goal = 3, need = 12;
+        step = dt => {
+          if (!d) { cx = 180 + Math.sin(t * 1.5) * 128; if (tap && !over && t > .3) { const i = Math.max(0, Math.min(n - 1, Math.floor((cx - x0) / cw))); d = { i, x: cx, y: 70, v: 60 }; Snd.play('crane'); } }
+          else { d.v += 500 * dt; d.y += d.v * dt; d.x += (x0 + d.i * cw + 22 - d.x) * dt * 6; const f = 268 - hs[d.i] * 36; if (d.y >= f) { laid.push([d.i, hs[d.i], d.x, hs[d.i] >= goal]); hs[d.i]++; d = null; shots--; Snd.play('thud'); if (!shots) { const miss = hs.reduce((a, h) => a + Math.max(0, goal - h), 0) - Math.max(0, (goal * n - 6 - 9) - 0); end(102 - Math.max(0, miss) * 17); } } }
+          sea(110); R(0, 288, VW, 44, '#8d8676'); R(330, 70, 40, 240, '#d8d3c6'); dash(x0 - 6, 176, x0 + n * cw + 6, 176, '#fff'); laid.forEach(([i, h, a, o]) => tet(x0 + i * cw + 22, 268 - h * 36, a, 1.1)); if (d) tet(d.x, d.y, d.y * .02, 1.1); else if (shots) { crane(cx, 60); tet(cx, 72, t, 1.1); }
+          g.fillStyle = '#17333d'; g.font = '700 14px sans-serif'; g.fillText('残り ' + shots + ' 個', 12, 24);
+        };
+      }
+      const loop = now => {
+        const dt = Math.min(.04, (now - last) / 1000); last = now; t += dt; g.setTransform(k, 0, 0, k, 0, 0); step(dt); tap = false;
+        if (over) { over += dt; g.fillStyle = '#17333de0'; g.fillRect(0, 128, VW, 84); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '400 30px "Dela Gothic One",sans-serif'; g.fillText(score + '点', 180, 166); g.font = '700 16px sans-serif'; g.fillText(msg, 180, 194); g.textAlign = 'left'; if (over > 1.7) return done(score); }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    },
+    stop() { cancelAnimationFrame(raf); }
+  };
+  // 効果音。素材ファイルは使わず、その場で合成する
+  let ac = null;
+  window.Snd = {
+    on: true,
+    wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } },
+    tone(f, d, type, vol, to, at) { if (!ac || !this.on) return; const t = ac.currentTime + (at || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); },
+    noise(d, vol, f) { if (!ac || !this.on) return; const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.sin(i / n * Math.PI); const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); l.type = 'lowpass'; l.frequency.value = f; g.gain.value = vol; s.buffer = b; s.connect(l).connect(g).connect(ac.destination); s.start(); },
+    play(k) { ({ tap: () => this.tone(520, .06, 'triangle', .12), good: () => [523, 659, 784].forEach((f, i) => this.tone(f, .22, 'triangle', .16, 0, i * .09)), bad: () => this.tone(220, .3, 'triangle', .16, 130), thud: () => { this.tone(120, .22, 'sine', .4, 45); this.noise(.15, .15, 500); }, crane: () => this.tone(300, .12, 'square', .03, 220), coin: () => [880, 1175].forEach((f, i) => this.tone(f, .14, 'triangle', .12, 0, i * .07)), warn: () => [440, 440, 440].forEach((f, i) => this.tone(f, .2, 'square', .05, 0, i * .3)), wave: () => this.noise(2.4, .5, 700), fan: () => [523, 523, 523, 698, 880].forEach((f, i) => this.tone(f, .3, 'triangle', .16, 0, i * .13)) }[k] || (() => {}))(); }
+  };
+})();
+</script>
+<script>// 画面と進行。数値の計算は sim.js、3Dは world.js、ミニゲームは mini.js。
+{
+  const $ = id => document.getElementById(id), KEY = 'minato-save-1';
+  const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const yen = n => { n = Math.round(n); const a = Math.abs(n), o = Math.floor(a / 10000), m = a % 10000; return (n < 0 ? '−' : '') + (o ? o + '億' + (m ? m.toLocaleString() : '') : m.toLocaleString()) + (o && !m ? '円' : '万円'); };
+  let s = null, speed = 1, acc = 0, place = null, sheet = null, busy = false, waveOn = false, queue = [], setup = null, lastHint = '';
+
+  // ---- 保存 ----
+  const save = () => { if (!s) return; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* 保存できない環境でも遊べる */ } };
+  const valid = d => d && d.v === 1 && Array.isArray(d.cells) && d.cells.length === Sim.W * Sim.H && Array.isArray(d.staff) && Array.isArray(d.jobs) && Array.isArray(d.offers) && d.ships && d.typhoon && d.stats && isFinite(d.money);
+  const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return valid(d) ? d : null; } catch (e) { return null; } };
+
+  // ---- 小さな表示 ----
+  function toast(t) { const d = document.createElement('div'); d.textContent = t; $('toast').append(d); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => d.remove(), 2800); }
+  function modal(title, html, btns) { queue.push({ title, html, btns: btns || [['わかった']] }); if ($('modal').hidden) nextModal(); }
+  function nextModal() {
+    const m = queue.shift(); if (!m) { $('modal').hidden = true; return; }
+    $('card').innerHTML = `<h2>${esc(m.title)}</h2><div>${m.html}</div><div class="row">${m.btns.map((b, i) => `<button class="${i ? 'sub' : 'main'}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div>`;
+    $('modal').hidden = false;
+    $('card').querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { Snd.play('tap'); const f = m.btns[+b.dataset.i][1]; $('modal').hidden = true; if (f) f(); hud(); if ($('modal').hidden) nextModal(); }; });
+  }
+  const paused = () => !s || busy || place || sheet || !$('modal').hidden || !$('mini').hidden;
+
+  function hud() {
+    if (!s) return; const d = Sim.date(s), r = Sim.rank(s), a = Sim.RANKS[r], b = Sim.RANKS[r + 1];
+    $('hMoney').textContent = yen(s.money); $('hMoney').className = s.money < 0 ? 'minus' : ''; $('hYear').textContent = d.year + '年目'; $('hDate').textContent = `${d.month}月${d.dom}日`;
+    $('hPop').textContent = Math.floor(s.pop).toLocaleString(); $('hRank').textContent = a.name; $('hRep').style.width = (b ? (s.rep - a.rep) / (b.rep - a.rep) * 100 : 100) + '%';
+    const left = s.typhoon.day - s.day; $('alert').hidden = left > 14 && !s.rough; $('alert').textContent = left <= 14 ? `台風が接近中 あと${left}日（強さ${s.typhoon.S}）` : '海が荒れて作業中止';
+    $('jobs').innerHTML = s.jobs.map(j => {
+      const w = Sim.WORKS[j.type], c = j.cells[j.idx], p = (j.idx + (c ? c.prog : 0)) / j.cells.length, e = Sim.eta(s, j), late = !j.own && s.day + e > j.due;
+      return `<div class="job"><b>${w.name}</b> ${j.idx}/${j.cells.length}<i class="bar"><i style="width:${p * 100}%"></i></i><span class="${late ? 'late' : ''}">${j.own ? `あと約${e}日` : `あと約${e}日 / 期限${Math.max(0, j.due - s.day)}日`}</span>${c && !c.hand && c.prog < .85 ? `<button data-hand="${j.id}">自分で施工</button>` : ''}</div>`;
+    }).join('');
+    $('tabs').children[0].className = !s.jobs.length && s.offers.length ? 'hot' : '';
+  }
+  function refresh() { World.rebuild(s); paintTiles(); hud(); }
+
+  // ---- 海のマスの色 ----
+  function paintTiles() {
+    if (place) return World.setTiles(s.cells.filter(c => Sim.canPlace(s, place.type, c.x, c.z) || place.cells.includes(c)).map(c => ({ x: c.x, z: c.z, c: place.cells.includes(c) ? 0xdc3f24 : 0xffffff, y: c.type === 'caisson' ? 3 : 0 })));
+    if (waveOn) { const E = Sim.field(s, s.typhoon.S, s.typhoon.dir), c1 = new THREE.Color(0x2fb7a0), c2 = new THREE.Color(0xf4e27a), c3 = new THREE.Color(0xdc3f24); return World.setTiles(s.cells.map((c, i) => { const e = Math.min(1, E[i] / 70), k = e < .45 ? c1.clone().lerp(c2, e / .45) : c2.clone().lerp(c3, (e - .45) / .55); return { x: c.x, z: c.z, c: k, y: c.type ? 3 : 0 }; })); }
+    World.setTiles([]);
+  }
+
+  // ---- 下から出る画面 ----
+  function open(tab) { sheet = tab; $('sheet').hidden = false; $('tip').hidden = true; draw(); $('shBody').scrollTop = 0; }
+  function close() { sheet = null; setup = null; $('sheet').hidden = true; hud(); }
+  function draw() {
+    const B = $('shBody'), T = $('shTitle'); hud();
+    if (sheet === 'offers') {
+      T.textContent = '受注する工事をえらぶ';
+      B.innerHTML = s.offers.map(o => { const w = Sim.WORKS[o.type], b = Sim.shipBusy(s, o.type), few = Sim.places(s, o.type) < o.n, no = b ? `${Sim.SHIPS[w.ship].name}が作業中` : !Sim.idle(s).length ? '手の空いた社員がいない' : few ? '施工できる場所がたりない' : '';
+        return `<div class="item"><div><b>${w.name} ${o.n}${w.unit}</b><span class="yen">${yen(o.price)}</span></div><p>${w.desc}</p><p>工期 ${o.days}日${o.minq ? `、要求品質 <b>${o.minq}</b> 以上` : ''}。材料費の目安 ${yen(Sim.matCost(o.type, o.n, 1))}</p><button class="main" data-offer="${o.id}" ${no ? 'disabled' : ''}>${no || '場所をえらぶ'}</button></div>`; }).join('') || '<p>いまは募集がありません。月がかわると新しい工事が出ます。</p>';
+      B.insertAdjacentHTML('beforeend', '<p><small>募集は毎月入れかわります。代金は着工時に3割、完成時に残りが入ります。</small></p>');
+    } else if (sheet === 'own') {
+      T.textContent = '自費で工事をする';
+      B.innerHTML = '<p>代金は出ませんが、好きな数だけつくれます。台風の前の備えや、岸壁の収入を増やすのに使います。</p>' + Object.keys(Sim.WORKS).map(k => { const w = Sim.WORKS[k], b = Sim.shipBusy(s, k), n = Sim.places(s, k), no = b ? `${Sim.SHIPS[w.ship].name}が作業中` : !Sim.idle(s).length ? '手の空いた社員がいない' : !n ? '施工できる場所がない' : '';
+        return `<div class="item"><div><b>${w.name}</b><span>1${w.unit} 約${yen(Sim.matCost(k, 1, 1))}</span></div><p>${w.desc}</p><button data-own="${k}" ${no ? 'disabled' : ''}>${no || '場所をえらぶ'}</button></div>`; }).join('');
+    } else if (sheet === 'firm') {
+      T.textContent = '会社'; const l = s.last;
+      B.innerHTML = `<h3>作業船</h3>` + Object.keys(Sim.SHIPS).map(k => { const v = s.ships[k], c = Sim.SHIP_COST[v + 1]; return `<div class="item"><div><b>${Sim.SHIPS[k].name} Lv${v}</b><span>速さ ${Sim.SHIP_SPEED[v]}倍</span></div><p>${Sim.SHIPS[k].use}</p><button data-ship="${k}" ${!c || s.money < c ? 'disabled' : ''}>${c ? `Lv${v + 1}にする ${yen(c)}` : '最高レベル'}</button></div>`; }).join('')
+        + `<h3>社員 ${s.staff.length}/12人</h3>` + s.staff.map(p => person(p, s.jobs.some(j => j.staff.includes(p.id)) ? '作業中' : '待機中')).join('')
+        + `<h3>入社希望</h3>` + (s.hires.map(p => person(p, '', `<button data-hire="${p.id}" ${s.money < 200 || s.staff.length >= 12 ? 'disabled' : ''}>採用する ${yen(200)}</button>`)).join('') || '<p>いまは希望者がいません。3か月ごとに入れかわります。</p>')
+        + `<h3>お金</h3>` + (l ? `<div class="sum"><span>岸壁の利用料</span><b>${yen(l.inc)}</b><span>給料</span><b>−${yen(l.wages)}</b><span>船の維持費</span><b>−${yen(l.ships)}</b><span>利息</span><b>−${yen(l.interest)}</b><span>先月の合計</span><b>${yen(l.net)}</b></div>` : '<p>最初の月末に、収支がここに出ます。</p>')
+        + `<p>借入 ${yen(s.loan)} / 上限 ${yen(3000 * (Sim.rank(s) + 1))}（利息は月1.5%）</p><div class="row"><button class="sub" data-do="borrow" ${s.loan + 1000 > 3000 * (Sim.rank(s) + 1) ? 'disabled' : ''}>1,000万円借りる</button><button class="sub" data-do="repay" ${!s.loan || s.money < Math.min(1000, s.loan) ? 'disabled' : ''}>返す</button></div>`;
+    } else if (sheet === 'goal') {
+      T.textContent = '港と目標'; const ch = Sim.CHAPTERS[s.chapter], bs = Sim.berths(s), cs = s.cells.filter(c => c.type === 'caisson'), hurt = s.cells.filter(c => c.type && c.hp < 100).length;
+      B.innerHTML = (ch ? `<h3>第${s.chapter + 1}章 ${ch.title}</h3><div class="item">${ch.goals.map(g => { const v = g.v(s), ok = v >= g.n; return `<div class="goal ${ok ? 'done' : ''}"><span>${g.t}</span><span>${ok ? '達成' : `${v.toLocaleString()} / ${g.n.toLocaleString()}`}</span><i class="bar"><i style="width:${Math.min(100, v / g.n * 100)}%"></i></i></div>`; }).join('')}<p>達成のほうび ${yen(ch.reward)}</p></div>` : '<h3>全部の章を達成しました</h3><p>港はこのまま育てつづけられます。</p>')
+        + `<h3>岸壁</h3>` + (bs.length ? `<div class="sum">${bs.map(b => `<span>${Sim.BERTH_NAME[b.lv]}${b.lv ? 'が着く' : ''} 静かさ${Math.round(b.calm * 100)}%</span><b>月 ${yen(b.income)}</b>`).join('')}</div>` : '<p>まだありません。岸壁をつくると利用料が入ります。</p>')
+        + `<p>大きい船を呼ぶには、沖から岸壁の前まで続けて深く掘ります。貨物船は7.5m、大型船は12m必要です。波が静かなほど収入が増えます。</p>`
+        + `<h3>防波堤</h3><p>${cs.length}函（消波ブロックつき ${cs.filter(c => c.tetra).length}）、傷んだ所 ${hurt}か所。港のマスを押すと品質と傷みが見られます。</p><p>つぎの台風は${typhoonText()}</p>`
+        + `<h3>設定</h3><div class="row"><button class="sub" data-do="sound">音 ${Snd.on ? 'あり' : 'なし'}</button><button class="sub" data-do="code">セーブコード</button><button class="sub" data-do="reset">最初から</button></div><div id="codeBox" hidden><p>この端末には自動で保存されます。別の端末で続けるときは、このコードをコピーして、向こうで貼り付けて読み込みます。</p><textarea id="saveCode" aria-label="セーブコード" spellcheck="false"></textarea><div class="row"><button class="sub" data-do="copy">コピー</button><button class="sub" data-do="import">読み込む</button></div></div>`;
+    } else if (sheet === 'setup') {
+      const o = setup.offer, n = setup.cells.length, w = Sim.WORKS[setup.type], cost = Sim.matCost(setup.type, n, setup.plan), adv = o ? Math.round(o.price * .3) : 0;
+      const fake = { type: setup.type, plan: setup.plan, staff: setup.staff, cells: setup.cells.map(() => ({ prog: 0 })) }, e = setup.staff.length ? Sim.eta(s, fake) : 0, no = !setup.staff.length ? '社員をえらぶ' : s.money + adv < cost ? 'お金がたりない' : '';
+      T.textContent = `${w.name} ${n}${w.unit}`;
+      B.innerHTML = `<h3>つくり方</h3><div class="chips">${Sim.PLANS.map((p, i) => `<button data-plan="${i}" aria-pressed="${i === setup.plan}">${p.name}<small>品質 約${p.q}</small></button>`).join('')}</div><p>${Sim.PLANS[setup.plan].note}</p>
+        <h3>担当する社員（3人まで）</h3><div class="chips">${Sim.idle(s).slice().sort((a, b) => b[w.skill] - a[w.skill]).map(p => `<button data-staff="${p.id}" aria-pressed="${setup.staff.includes(p.id)}">${esc(p.name)}<small>${Sim.SKILL[w.skill]} ${p[w.skill]}</small></button>`).join('')}</div>
+        <div class="sum"><span>材料費</span><b>−${yen(cost)}</b>${o ? `<span>着工時にもらう</span><b>${yen(adv)}</b><span>完成時にもらう</span><b>${yen(o.price - adv)}</b>` : ''}<span>かかる日数${o ? `（工期 ${o.days}日）` : ''}</span><b class="${o && e > o.days ? 'late' : ''}">${e ? `約${e}日` : '—'}</b></div>
+        <button class="main" data-do="start" ${no ? 'disabled' : ''}>${no || '着工する'}</button>`;
+    }
+  }
+  const person = (p, st, btn) => `<div class="item"><div><b>${esc(p.name)}</b><span>${st} 給料 月${yen(Sim.wage(p))}</span></div><p>掘る ${+p.dig}、すえる ${+p.lift}、積む ${+p.stack}</p>${btn || ''}</div>`;
+  const typhoonText = () => { const d = Sim.date({ day: s.typhoon.day }), dir = s.typhoon.dir; return `${d.year}年目の${d.month}月ごろ、強さ${s.typhoon.S}前後、${Math.abs(dir) < .2 ? '正面から' : dir > 0 ? '左の沖から' : '右の沖から'}来る見込みです。`; };
+
+  $('shClose').onclick = () => { Snd.play('tap'); close(); };
+  $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b || busy) return; Snd.play('tap'); if (sheet === b.dataset.tab) close(); else open(b.dataset.tab); };
+  $('shBody').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; Snd.play('tap');
+    if (d.offer) { const o = s.offers.find(q => q.id === +d.offer); return startPlace(o.type, o.n, o); }
+    if (d.own) return startPlace(d.own, 8, null);
+    if (d.ship && Sim.upgrade(s, d.ship)) { Snd.play('good'); toast(`${Sim.SHIPS[d.ship].name}がLv${s.ships[d.ship]}になった`); }
+    if (d.hire && Sim.hire(s, +d.hire)) { Snd.play('good'); toast(`${s.staff[s.staff.length - 1].name}さんが入社した`); }
+    if (d.plan) setup.plan = +d.plan;
+    if (d.staff) { const id = +d.staff, i = setup.staff.indexOf(id); if (i >= 0) setup.staff.splice(i, 1); else if (setup.staff.length < 3) setup.staff.push(id); else toast('担当は3人までです'); }
+    if (d.do === 'borrow') Sim.borrow(s); if (d.do === 'repay') Sim.repay(s);
+    if (d.do === 'sound') Snd.on = !Snd.on;
+    if (d.do === 'code') { $('codeBox').hidden = false; $('saveCode').value = btoa(unescape(encodeURIComponent(JSON.stringify(s)))); $('codeBox').scrollIntoView(); return; }
+    if (d.do === 'copy') { const t = $('saveCode'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast('コピーしました'), () => toast('選んだ文字を長押しでコピーしてください')); return; }
+    if (d.do === 'import') { let v = null; try { v = JSON.parse(decodeURIComponent(escape(atob($('saveCode').value.trim())))); } catch (x) { /* 下で知らせる */ } if (!valid(v)) return toast('このコードは読み込めません'); s = v; save(); close(); refresh(); return toast('読み込みました'); }
+    if (d.do === 'reset') { modal('最初からやりなおす？', '<p>いまの港は消えます。</p>', [['やめておく'], ['最初からにする', () => { s = null; close(); begin(true); }]]); return; }
+    if (d.do === 'start') {
+      const j = Sim.startJob(s, setup.offer, setup.type, setup.cells, setup.plan, setup.staff); if (!j) return toast('着工できませんでした');
+      close(); refresh(); save(); Snd.play('crane'); toast(`${Sim.WORKS[j.type].name}を着工した`); hint('hand', '左の「自分で施工」を押すと、社長が自分で作業できます。うまくいくと品質が上がり、早く終わります。'); return;
+    }
+    draw();
+  };
+
+  // ---- 場所えらび ----
+  function startPlace(type, n, offer) {
+    close(); place = { type, n, offer, cells: [] }; $('tabs').hidden = $('side').hidden = true; $('jobs').hidden = true; $('placing').hidden = false; $('tip').hidden = true; placeText(); paintTiles();
+  }
+  const HELP = { dredge: '沖から岸壁の前まで、深い道がつながるように掘る', caisson: '沖に並べて波を止める。船の通り道は空けておく', tetra: '防波堤の前に積む。波が強く当たる所が先', quay: '岸ぞいにつくる。波が静かな所ほどもうかる', repair: '傷んだ所をえらぶ' };
+  function placeText() {
+    const p = place, w = Sim.WORKS[p.type], k = p.cells.length, seal = p.type === 'caisson' && k && Sim.seals(s, p.cells);
+    $('pTitle').textContent = p.offer ? `${w.name}の場所を${p.n}つえらぶ（${k}/${p.n}）` : `${w.name}の場所をえらぶ（${k}${w.unit}、最大${p.n}）`;
+    $('pNote').textContent = seal ? '港の入口がふさがっています。船の通り道を空けてください' : HELP[p.type]; $('pNote').className = seal ? 'late' : ''; $('pNext').disabled = seal || (p.offer ? k !== p.n : !k);
+  }
+  function endPlace() { place = null; $('placing').hidden = true; $('tabs').hidden = $('side').hidden = $('jobs').hidden = false; paintTiles(); }
+  $('pCancel').onclick = () => { Snd.play('tap'); endPlace(); };
+  $('pNext').onclick = () => {
+    Snd.play('tap'); const p = place, k = Sim.WORKS[p.type].skill, best = Sim.idle(s).slice().sort((a, b) => b[k] - a[k])[0]; endPlace();
+    setup = { type: p.type, cells: p.cells, offer: p.offer, plan: p.offer && p.offer.minq >= 70 ? 2 : 1, staff: best ? [best.id] : [] }; open('setup');
+  };
+  function tapCell(c) {
+    if (place) {
+      const q = Sim.at(s, c.x, c.z), i = place.cells.indexOf(q);
+      if (i >= 0) place.cells.splice(i, 1); else if (!Sim.canPlace(s, place.type, c.x, c.z)) return; else { if (place.cells.length >= place.n) place.cells.shift(); place.cells.push(q); }
+      Snd.play('tap'); placeText(); paintTiles(); return;
+    }
+    const q = Sim.at(s, c.x, c.z), b = q.type === 'quay' && Sim.berths(s).find(k => k.x === c.x);
+    $('tip').innerHTML = q.type === 'caisson' ? `<b>防波堤</b> 品質${q.q}、状態${q.hp}%。消波ブロック${q.tetra ? `あり（品質${q.tetra}）` : 'なし'}` : b ? `<b>岸壁</b> ${b.lv ? Sim.BERTH_NAME[b.lv] + 'が着く' : '船が着けない'}。静かさ${Math.round(b.calm * 100)}%、状態${q.hp}%、月${yen(b.income)}` : `<b>海</b> 水深${Sim.DEPTH_M[q.depth]}`;
+    $('tip').hidden = false; clearTimeout(tapCell.t); tapCell.t = setTimeout(() => { $('tip').hidden = true; }, 3500);
+  }
+
+  // ---- 指での操作 ----
+  const st = $('stage'), pts = new Map(); let moved = 0, pinch = 0;
+  st.onpointerdown = e => { try { st.setPointerCapture(e.pointerId); } catch (x) { /* 取れなくても動く */ } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) moved = 0; pinch = 0; };
+  st.onpointermove = e => {
+    const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+    if (pts.size === 1 && moved > 9) { const k = World.cam.position.y / innerHeight * .95; World.pan.x -= dx * k; World.pan.z -= dy * k * 1.35; World.look(); }
+    if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { World.zoom = Math.max(.75, Math.min(4, World.zoom * d / pinch)); World.look(); } pinch = d; moved = 99; }
+  };
+  const up = e => { if (pts.delete(e.pointerId) && e.type === 'pointerup' && moved < 10 && s && !busy) { if (sheet && !setup) return close(); const c = World.pick(e.clientX, e.clientY); if (c) tapCell(c); } };
+  st.onpointerup = st.onpointercancel = up;
+  st.onwheel = e => { World.zoom = Math.max(.75, Math.min(4, World.zoom * Math.exp(-e.deltaY * .001))); World.look(); };
+  addEventListener('pointerdown', () => Snd.wake(), true);
+  $('bSpeed').onclick = () => { speed = speed === 1 ? 3 : speed === 3 ? 0 : 1; $('bSpeed').textContent = speed ? speed + '倍速' : '停止中'; Snd.play('tap'); };
+  $('bWave').onclick = () => { waveOn = !waveOn; $('bWave').setAttribute('aria-pressed', waveOn); Snd.play('tap'); paintTiles(); if (waveOn) toast('つぎの台風の波。赤いほど強い'); };
+  $('jobs').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-hand]'); if (!b || busy) return; const j = s.jobs.find(q => q.id === +b.dataset.hand); if (!j) return; const cell = j.cells[j.idx];
+    $('mini').hidden = false; Mini.play(j.type, $('mini'), score => { $('mini').hidden = true; if (j.cells[j.idx] === cell) Sim.applyHand(s, j, score); toast(`社長の施工 ${score}点`); hud(); save(); });
+  });
+
+  // ---- 進行 ----
+  function hint(id, text) { s.hints = s.hints || {}; if (s.hints[id]) return; s.hints[id] = 1; modal('浜田さんから', `<p>${text}</p>`); }
+  const EVENTS = [
+    { t: '漁協からの相談', x: '「工事の音で魚が逃げる。何とかしてくれんか」', o: [['300万円で漁場を整える', () => { s.money -= 300; s.rep += 12; toast('評判が上がった'); }], ['ていねいに断る', () => { s.rep = Math.max(0, s.rep - 6); toast('評判が少し下がった'); }]] },
+    { t: '海底から古いいかり', x: '浚渫船が、江戸時代の船のいかりを引き上げた。', o: [['町の資料館に寄付する', () => { s.rep += 10; s.pop += 60; toast('見物客が増えた'); }], ['古物商に売る', () => { s.money += 350; toast('350万円で売れた'); }]] },
+    { t: '現場見学会', x: '小学校から「ケーソンを見たい」と手紙が届いた。', o: [['120万円かけて開く', () => { s.money -= 120; s.rep += 9; toast('子どもたちが大よろこび'); }], ['今回は見送る', () => {}]] },
+    { t: '材料の安売り', x: '問屋が「在庫を引き取ってくれたら助かる」と言っている。', o: [['500万円で買って転売する', () => { const w = Math.random() < .65; s.money += w ? 400 : -500; toast(w ? '400万円もうかった' : '売れ残った。500万円の損'); }], ['買わない', () => {}]] },
+    { t: '社員の研修', x: '若い社員が「技能講習に行きたい」と言っている。', o: [['200万円で送り出す', () => { s.money -= 200; const p = s.staff[Math.floor(Math.random() * s.staff.length)]; for (const k of ['dig', 'lift', 'stack']) p[k] = Math.min(10, p[k] + 1); toast(`${p.name}の全部の技が1上がった`); }], ['いまは現場が大事', () => {}]] },
+    { t: '港まつり', x: '町長が「港まつりに協賛してほしい」とやってきた。', o: [['400万円出す', () => { s.money -= 400; s.pop += 200; s.rep += 10; toast('祭りは大成功。人口が増えた'); }], ['ポスターだけ貼る', () => {}]] }
+  ];
+  function handle(ev) {
+    let dirty = false;
+    for (const e of ev) {
+      if (e.k === 'cell') { dirty = true; World.splash(e.x, e.z, 26, 7); Snd.play('thud'); toast(`${Sim.WORKS[e.job.type].name} 1${Sim.WORKS[e.job.type].unit}完成（品質${e.q}）`); }
+      if (e.k === 'job') { dirty = true; Snd.play('good'); modal(`${Sim.WORKS[e.job.type].name}が完成`, `<div class="sum"><span>検査の点数</span><b>${e.avg}点</b>${e.job.own ? '' : `<span>受け取った代金</span><b>${yen(e.pay)}</b>`}<span>評判</span><b>${e.rep >= 0 ? '+' : ''}${e.rep}</b></div>${e.notes.map(n => `<p>${esc(n)}</p>`).join('')}`); }
+      if (e.k === 'month') {
+        if (e.inc) { toast(`利用料 ${yen(e.inc)}`); Snd.play('coin'); } dirty = true;
+        const m = s.day / Sim.MONTH; if (m === 2) hint('own', '「自費工事」なら、募集がなくても防波堤や消波ブロックを足せます。9月ごろの台風までに、沖を固めておきましょう。');
+        if (m > 2 && Math.random() < .16) { const q = EVENTS[Math.floor(Math.random() * EVENTS.length)]; modal(q.t, `<p>${q.x}</p>`, q.o); }
+      }
+      if (e.k === 'warn') { Snd.play('warn'); modal('台風が近づいています', `<p>あと14日で強さ${s.typhoon.S}の台風が来ます。「波を見る」を押すと、波が強く当たる所が赤く見えます。防波堤と消波ブロックで備えましょう。</p>`); }
+      if (e.k === 'bail') modal('銀行からの緊急融資', '<p>お金が尽きたので、銀行が3,500万円を貸してくれました。評判が20下がり、毎月の利息が増えます。</p>');
+      if (e.k === 'chapter') { Snd.play('fan'); dirty = true; modal(e.last ? '港が完成しました！' : '章を達成！', `<p>「${e.ch.title}」を達成し、ほうびに${yen(e.ch.reward)}をもらいました。</p>${e.last ? `<p>さびれた漁港は、${s.stats.built}か所の工事をへて、人口${Math.floor(s.pop).toLocaleString()}人のみなと町になりました。この先も続けて遊べます。</p>` : `<p>つぎの目標は「${Sim.CHAPTERS[s.chapter].title}」です。</p>`}`); }
+    }
+    if (dirty) refresh(); else hud();
+    if (ev.some(e => e.k === 'typhoon')) typhoon(); else if (dirty) save();
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function typhoon() {
+    busy = true; save(); hud(); $('tabs').hidden = $('side').hidden = $('jobs').hidden = true; $('tip').hidden = true; World.setTiles([]); const S = s.typhoon.S, dir = s.typhoon.dir, rep = Sim.newReport(), z = World.zoom;
+    World.zoom = 1; World.pan.set(0, 0, 12); World.look(); World.stormTo = 1; $('alert').hidden = false; $('alert').textContent = `台風上陸 強さ${S}`; Snd.play('warn'); World.paintWater(s, Sim.field(s, S, dir), S); await wait(1900);
+    for (let k = 0; k < 3; k++) {
+      $('alert').textContent = `第${k + 1}波`; World.bigWave(S * [.72, .88, 1][k]); Snd.play('wave'); await wait(1150);
+      const alive = s.cells.filter(c => c.type === 'caisson').map(c => [c.x, c.z]), r = Sim.surge(s, k, rep); alive.forEach(([x, zz]) => { if (r.E[zz * Sim.W + x] > 18) World.splash(x, zz, 11, 11); });
+      World.shake = .5 + r.broken.length * .15; if (r.broken.length) { Snd.play('thud'); toast(`防波堤が${r.broken.length}函くずれた`); r.broken.forEach(c => World.splash(c.x, c.z, 24, 14)); }
+      World.rebuild(s); World.paintWater(s, Sim.field(s, S, dir), S); await wait(1750);
+    }
+    Sim.endTyphoon(s, rep); World.stormTo = 0; await wait(1300); World.zoom = z; World.look(); busy = false; $('tabs').hidden = $('side').hidden = $('jobs').hidden = false; refresh(); save();
+    const safe = rep.flood < 12; Snd.play(safe ? 'fan' : 'bad');
+    modal(safe ? '町を守りきった！' : rep.flood < 90 ? '町に水が入った' : '町が大きく浸水した', `<div class="sum"><span>傷んだ所</span><b>${rep.hurt}か所</b><span>くずれた防波堤</span><b>${rep.lost}函</b><span>町を出た人</span><b>${rep.popLoss.toLocaleString()}人</b><span>航路にたまった砂</span><b>${rep.silt}マス</b>${rep.grant ? `<span>県からの協力金</span><b>${yen(rep.grant)}</b>` : ''}${rep.claim ? `<span>手抜き工事の弁償</span><b>−${yen(rep.claim)}</b>` : ''}<span>評判</span><b>${rep.rep >= 0 ? '+' : ''}${rep.rep}</b></div><p>${rep.hurt - rep.lost > 0 ? '傷んだ所は「復旧」で直せます。放っておくと、つぎの台風でくずれます。' : safe ? 'つぎはもっと強い台風が来ます。いまのうちに備えましょう。' : '波が入ってきた所に防波堤を足しましょう。「波を見る」で確かめられます。'}</p>`);
+  }
+
+  function begin(fresh) {
+    s = fresh ? Sim.create() : load() || Sim.create(); $('title').hidden = true; for (const i of ['hud', 'tabs', 'side']) $(i).hidden = false; World.stormTo = 0; World.clearBoats(); World.pan.set(0, 0, 14); World.look(); refresh(); save();
+    if (!s.hints) { s.hints = {}; modal('社長、よろしくお願いします', '<p>わたしは現場監督の浜田です。この漁港は波がじかに当たり、船もほとんど来ません。</p><p>まず「受注」から工事をえらびましょう。<b>岸壁</b>は船が着く場所、<b>防波堤</b>は波を止める壁、<b>浚渫</b>は海底を掘って大きな船を通す工事です。</p><p>9月ごろには台風が来ます。</p>', [['はじめる', () => open('offers')]]); }
+  }
+  let last = performance.now(), lab = 0;
+  function loop(now) {
+    requestAnimationFrame(loop); const dt = Math.min(.06, (now - last) / 1000); last = now;
+    if (!paused() && speed && !document.hidden) { acc += dt * speed; if (acc > 1.6) { acc = 0; handle(Sim.tick(s)); } }
+    World.frame(dt);
+    if ((lab += dt) > .05) { lab = 0; $('labels').innerHTML = s && !busy && !place ? s.jobs.map(j => { const c = j.cells[j.idx]; if (!c) return ''; const p = World.screen(c.x, c.z, 4.5); return `<div style="left:${p.x}px;top:${p.y}px">${Sim.WORKS[j.type].name} ${Math.round(c.prog * 100)}%</div>`; }).join('') : ''; }
+  }
+  try {
+    if (!window.THREE) throw new Error('three');
+    World.init($('stage'));
+    // タイトルの背景には、少し育った港を見せる
+    const demo = Sim.create(); demo.pop = 5200; demo.cells.forEach(c => { if (c.z === 0 && c.x > 2 && c.x < 11) Object.assign(c, { type: 'quay', q: 80, hp: 100 }); if ((c.z === 6 && (c.x < 5 || c.x > 7)) || (c.z === 8 && c.x > 3 && c.x < 9)) Object.assign(c, { type: 'caisson', q: 80, hp: 100, tetra: 80 }); if (!c.type) c.depth = 3; });
+    World.pan.z = 22; World.look(); World.rebuild(demo); $('tLoad').textContent = '自動で保存されます'; $('tCont').hidden = !load(); if (load()) $('tNew').className = 'sub';
+    $('tCont').onclick = () => begin(false);
+    $('tNew').onclick = () => { if (load()) modal('最初からはじめる？', '<p>保存してある港は消えます。</p>', [['やめておく'], ['最初からはじめる', () => begin(true)]]); else begin(true); };
+    requestAnimationFrame(loop);
+    // 更新で読み直されたときは、そのまま続きを開く
+    const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) { hot.snapshot(() => { save(); return { on: !!s }; }); const go = d => { if (d && d.on && load() && !s) begin(false); }; if (hot.ready) hot.ready(go); else go(hot.data); }
+  } catch (e) { console.error(e); $('tLoad').textContent = '3D画面を表示できませんでした。ページを開き直してください。'; $('tNew').disabled = true; }
+  window.Game = { get s() { return s; }, refresh, handle };
+}
+</script>
+</body></html>
