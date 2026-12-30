@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>止めろ！台風 アニメ調版</title>
+<meta name="claude:search" content="クレーンでブロックや廃バスや大仏をつかんで海に落とし、押し寄せる大波から港町を守る3D物理アクションゲーム。波の頭に落とすと波をつぶせる。見張りのすきに波や家や灯台までつかむズル、流された人の救助、暴走船、台風ごとの強化えらびがある。スマホの指1本で遊べる防衛ゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>:root{color-scheme:light;--ink:#17333d;--paper:#fbf8f0;--red:#dc3f24;--soft:#ece6d6}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#3d525f;color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+h1,h2{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.15;margin:0}h3{margin:4px 0 0;font-size:16px}p{margin:0}b{font-weight:900}small{font-size:13px}
+button{font-family:inherit;font-weight:900;font-size:16px;line-height:1.3;color:var(--ink);background:var(--paper);border:0;border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}button:active{transform:translateY(2px)}button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 5px var(--ink)}
+.main{background:var(--red);color:#fff;font-size:21px;min-height:62px}
+#stage{position:fixed;inset:0;touch-action:none}#stage canvas{display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:18px;align-items:center;padding:8px max(14px,calc(50vw - 340px));background:var(--ink);color:#fff}#hud div{flex:1}#hud small{display:block;color:#b9d3d6;line-height:1.2}#hud b{font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}#hud .low{color:#ff9b85}#mute{background:#ffffff22;color:#fff;font-size:13px;padding:6px 10px}
+#call,#left{position:fixed;top:72px;left:50%;transform:translateX(-50%);white-space:nowrap}#call{background:var(--red);color:#fff}#left{background:#17333dcc;color:#fff;font-weight:900;border-radius:10px;padding:5px 14px}
+#tray{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100vw,460px);display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:0 12px 14px;touch-action:none}
+.slot{height:112px;background:#f3eddd;border-radius:16px;display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;padding:5px 6px 7px;box-shadow:0 5px 0 #17333d;cursor:grab;overflow:hidden;touch-action:none}.slot img{height:72px;pointer-events:none}.slot b{font-size:14px;line-height:1.2;pointer-events:none}.slot.wait{background:#17333dcc;color:#cfe0e2;box-shadow:none;grid-template-rows:auto auto;align-content:center;gap:8px}
+.bar{display:block;width:100%;height:9px;border-radius:5px;background:#8fa3a666;overflow:hidden}.bar>i{display:block;height:100%;background:var(--red);width:0}.slot .bar{width:78%}
+#pops{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}#pops div{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:17px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap;animation:pop 1s forwards}#pops .big{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:25px;color:#ffe04d}#pops .bad{color:#ff8f78}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.4)}14%{transform:translate(-50%,-60%) scale(1.25)}28%{transform:translate(-50%,-70%) scale(1)}75%{opacity:1}100%{transform:translate(-50%,-190%);opacity:0}}
+#banner{position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;opacity:0;color:#fff;background:#17333dd9;padding:12px 16px}#banner b{display:block;font:400 34px/1.2 "Dela Gothic One",sans-serif}#banner span{font-weight:700}#banner.go{animation:ban 2.3s forwards}@keyframes ban{0%{opacity:0;transform:scaleY(.1)}9%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:scaleY(.1)}}
+#drag{position:fixed;left:50%;bottom:120px;width:0;height:0;pointer-events:none}#drag i{position:absolute;left:-90px;bottom:0;width:44px;height:44px;margin:-22px;border:5px solid #fff;border-radius:50%;background:#ffffff66;animation:dr 1.5s infinite}@keyframes dr{0%{transform:translateY(60px) scale(1.2);opacity:0}20%{transform:translateY(60px);opacity:1}75%{transform:translate(50px,-190px);opacity:1}100%{transform:translate(50px,-190px) scale(1.5);opacity:0}}
+#modal{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#0d2a3399;z-index:3}#card{background:var(--paper);border-radius:18px;padding:20px;width:min(100%,410px);max-height:92vh;overflow:auto;display:grid;gap:12px;touch-action:pan-y}#card h2{font-size:25px}.ups{display:grid;gap:9px}.ups button{text-align:left;background:var(--soft);padding:13px 15px}.ups b{display:block;font-size:18px}.ups span{font-weight:500;font-size:15px}
+.sum{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.sum b{text-align:right}.new{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:8px}.new img{width:76px;border-radius:8px}.new span{display:block;font-size:14px}
+#title{position:fixed;inset:0;display:flex;align-items:flex-end;padding:0 max(22px,calc(50vw - 440px)) max(7vh,30px);background:linear-gradient(#17333d00 38%,#17333de6)}#title>div{display:grid;gap:12px;color:#fff;width:min(100%,420px)}#title h1{font-size:clamp(52px,16vw,88px);line-height:1.02}#title p{font-weight:700}
+@media(max-height:560px){.slot{height:84px}.slot img{height:48px}#banner{top:22%}}
+#left{min-height:44px;box-shadow:none}
+#eye{position:fixed;left:10px;top:70px;width:76px;text-align:center;pointer-events:none}#eye svg{display:block;width:76px;height:76px;border-radius:50%;background:#8fd0dc;border:4px solid #17333d;overflow:hidden}#eye b{display:inline-block;background:#17333d;color:#fff;border-radius:7px;padding:1px 7px;font-size:13px;margin-top:3px;white-space:nowrap}#eye.away b::after{content:"よそ見中"}#eye.turn b::after{content:"ん？"}#eye.look b::after{content:"見てるぞ"}
+#eye.away .face,#eye.look .back{display:none}#eye.turn .face{display:none}#eye.turn svg{background:#ffd84a;animation:tw .16s infinite alternate}#eye.look svg{background:#dc3f24;transform:scale(1.12)}#eye.look b{background:#dc3f24}@keyframes tw{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}</style></head>
+<body>
+<div id="stage" aria-label="海と港町の3D画面"></div>
+<div id="pops"></div>
+<header id="hud" hidden>
+  <div><small>台風</small><b id="hRound"></b></div><div><small>残った家</small><b id="hHome"></b></div><div><small>お礼</small><b id="hScore"></b></div><button id="mute">音あり</button>
+</header>
+<button id="call" hidden></button><button id="left" hidden></button>
+<div id="eye" class="away" hidden><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M8 80c2-16 14-22 32-22s30 6 32 22z" fill="#e9b820"/><circle cx="40" cy="36" r="23" fill="#f2c49c"/><g class="back"><circle cx="40" cy="35" r="24.5" fill="#2b2320"/><path d="M30 56q10 6 20 0" stroke="#f2c49c" stroke-width="5" fill="none"/></g><g class="face"><path d="M16 34C14 10 66 10 64 34c-6-9-12-12-24-12s-18 3-24 12z" fill="#2b2320"/><g fill="#fff" stroke="#222" stroke-width="3"><circle cx="30" cy="38" r="8.5"/><circle cx="50" cy="38" r="8.5"/></g><circle cx="30" cy="39" r="3.4"/><circle cx="50" cy="39" r="3.4"/><path d="M21 25l14 5M59 25l-14 5" stroke="#222" stroke-width="4"/><path d="M32 52q8-5 16 0" stroke="#222" stroke-width="3.4" fill="none"/></g></svg><b></b></div>
+<div id="banner" aria-live="polite"></div>
+<div id="drag" hidden><i></i></div>
+<div id="tray" hidden><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+<div id="modal" hidden><div id="card"></div></div>
+<div id="title"><div><h1>止めろ！<br>台風</h1><p>つかんで、落として、町を守れ</p><button id="go" class="main" disabled>読み込み中…</button><small id="best"></small></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+<script>// 見た目と音。ゲームのルールは game.js にある。
+(function () {
+  const T = THREE, mats = {};
+  const mat = (c, o) => { const k = c + JSON.stringify(o || 0); return mats[k] || (mats[k] = new T.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o))); };
+  const add = (p, g, c, x, y, z, o) => { const m = new T.Mesh(g, mat(c, o)); m.position.set(x || 0, y || 0, z || 0); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
+  const box = (p, w, h, d, c, x, y, z) => add(p, new T.BoxGeometry(w, h, d), c, x, y, z);
+  const cyl = (p, a, b, h, n, c, x, y, z) => add(p, new T.CylinderGeometry(a, b, h, n), c, x, y, z);
+  const ball = (p, r, c, x, y, z, n) => add(p, new T.SphereGeometry(r, n || 10, 8), c, x, y, z);
+  const TD = [[0, 1, 0], [.94, -.33, 0], [-.47, -.33, .82], [-.47, -.33, -.82]];
+
+  // ---- 落とす物の形。大きさは game.js の当たり判定に合わせてある ----
+  const MODELS = {
+    tetra(g) { TD.forEach(d => { const m = cyl(g, .4, .62, 1.5, 7, 0xd6d1c4), v = new T.Vector3(...d).normalize(); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v); m.position.copy(v.multiplyScalar(.75)); }); },
+    caisson(g) { box(g, 4, 3, 2.6, 0xcfc9ba); box(g, 4.06, .3, 2.66, 0xe8e3d6, 0, 1.4, 0); for (const x of [-1.25, 0, 1.25]) for (const z of [-1.31, 1.31]) box(g, .9, 1.9, .06, 0xb3ac9c, x, -.1, z); },
+    container(g) { box(g, 4.6, 2, 2, 0xe0672f); for (let i = 0; i < 8; i++) for (const z of [-1.02, 1.02]) box(g, .22, 1.7, .06, 0xb84c1c, -1.95 + i * .56, 0, z); box(g, .06, 1.8, 1.8, 0xf2efe6, 2.31, 0, 0); },
+    bus(g) { box(g, 5.6, 1.9, 2.2, 0xf5efdf, 0, .15, 0); box(g, 5.64, .5, 2.24, 0xc8342a, 0, -.35, 0); for (let i = 0; i < 5; i++) for (const z of [-1.11, 1.11]) box(g, .8, .65, .05, 0x274a5c, -2.1 + i * 1.02, .5, z); box(g, .05, .8, 1.9, 0x274a5c, 2.82, .45, 0); for (const x of [-1.8, 1.8]) for (const z of [-1, 1]) { const w = cyl(g, .45, .45, .3, 10, 0x22282c, x, -.85, z); w.rotation.x = Math.PI / 2; } },
+    buddha(g) { const c = 0x6f9c86; box(g, 4, .8, 3.4, 0x8d8676, 0, -2.1, 0); const l = ball(g, 1.7, c, 0, -1.1, .1, 12); l.scale.set(1.15, .5, .95); const b = ball(g, 1.3, c, 0, .1, 0, 12); b.scale.set(1, 1.15, .8); ball(g, .85, c, 0, 1.75, .05, 12); ball(g, .42, 0x4b7362, 0, 2.55, 0); for (const x of [-.88, .88]) box(g, .16, .6, .25, c, x, 1.65, 0); for (const x of [-.32, .32]) box(g, .34, .06, .06, 0x24443a, x, 1.8, .85); ball(g, .1, 0xf4d77a, 0, 2.1, .78); box(g, 1.1, .3, .5, c, 0, -.6, 1); },
+    cat(g) { const w = 0xfaf6ea, r = 0xd63a28; const b = ball(g, 1.35, w, 0, -.6, 0, 12); b.scale.set(1, 1.05, .85); ball(g, 1.05, w, 0, 1, 0, 12); for (const x of [-.65, .65]) { const e = cyl(g, 0, .38, .7, 4, r, x, 1.95, 0); e.rotation.z = -x * .35; box(g, .16, .22, .08, 0x222222, x * .55, 1.15, 1); } const n = cyl(g, .85, .95, .25, 12, r, 0, .25, 0); n.rotation.x = .1; ball(g, .22, 0xf0c23c, 0, .1, .95); const a = cyl(g, .3, .35, 1.8, 8, w, 1.2, .9, .3); a.rotation.z = -.15; add(g, new T.CylinderGeometry(.6, .6, .12, 14), 0xf0c23c, -.2, -.7, 1.2).rotation.x = Math.PI / 2; },
+    pudding(g) { cyl(g, 1.35, 2, 2.3, 16, 0xf3cf6b, 0, -.2, 0); cyl(g, 1.3, 1.45, .45, 16, 0x7a3d16, 0, 1.1, 0); ball(g, .35, 0xd63a28, 0, 1.6, 0); },
+    light(g) { cyl(g, .8, 1.2, 6, 10, 0xf7f5ef, 0, -.9, 0); cyl(g, .95, 1.03, 1.1, 10, 0xe5482d, 0, -.7, 0); cyl(g, .7, .7, 1, 8, 0xffe9a8, 0, 2.5, 0); cyl(g, 0, 1.05, .9, 8, 0xe5482d, 0, 3.4, 0); },
+    person(g) { const r = add(g, new T.TorusGeometry(.62, .24, 7, 14), 0xffffff, 0, 0, 0); r.rotation.x = Math.PI / 2; for (let i = 0; i < 4; i++) { const k = box(g, .3, .52, .52, 0xe5482d, Math.cos(i * 1.57) * .62, 0, Math.sin(i * 1.57) * .62); k.rotation.y = -i * 1.57; } cyl(g, .28, .36, .7, 8, 0x2a6f97, 0, .25, 0); ball(g, .34, 0xf2c49c, 0, .85, 0); ball(g, .35, 0x2b2320, 0, .95, -.06); const a = this.arms = [-1, 1].map(s => { const q = box(g, .14, .75, .14, 0xf2c49c, s * .45, .75, 0); q.rotation.z = -s * .5; return q; }); g.arms = a; g.scale.setScalar(1.25); },
+    boat(g) { box(g, 1.7, .9, 3.4, 0xf7f3e8, 0, 0, 0); box(g, 1.76, .25, 3.46, 0x2a6f97, 0, .3, 0); const n = cyl(g, 0, .98, 1.2, 4, 0xf7f3e8, 0, 0, 2.2); n.rotation.set(Math.PI / 2, Math.PI / 4, 0); box(g, 1, .9, 1, 0xf7f3e8, 0, .95, -.5); box(g, 1.2, .15, 1.2, 0xe5482d, 0, 1.45, -.5); cyl(g, .05, .05, 1.6, 5, 0x444444, 0, 1.5, .5); },
+    ship(g) { box(g, 3.6, 3, 8.4, 0x8f2a20); box(g, 3.66, .5, 8.46, 0x23303a, 0, 1.3, 0); const n = cyl(g, 0, 2.05, 2.4, 4, 0x8f2a20, 0, 0, 5.3); n.rotation.set(Math.PI / 2, Math.PI / 4, 0); box(g, 3, 2.4, 1.8, 0xf5f3ec, 0, 2.6, -2.8); box(g, 3.04, .5, 1.84, 0x23303a, 0, 3.1, -2.8); cyl(g, .5, .6, 1.4, 9, 0xe5482d, 0, 4.4, -3); const cs = [0x2f7f9c, 0xe0672f, 0x3f8f6a]; for (let i = 0; i < 3; i++) box(g, 2.8, 1.1, 1.3, cs[i], 0, 2, -.8 + i * 1.5); for (const x of [-.8, .8]) box(g, .5, .3, .1, 0xffe27a, x, .7, 4.25); }
+  };
+  const model = k => { const g = new T.Group(); MODELS[k](g); return g; };
+
+  function house(i) {
+    const g = new T.Group(), wall = [0xf6eedd, 0xe9dcc0, 0xffffff, 0xd9e2df][i % 4], roof = [0x2f6480, 0xb5452f, 0x3f7f73, 0x51606c, 0xcf7a2e][i * 3 % 5], b = new T.Group(); g.add(b); g.b = b;
+    box(b, 2.5, 1.7, 2.1, wall, 0, .85, 0); const r = add(b, new T.CylinderGeometry(0, 1, 1.15, 4), roof, 0, 2.25, 0); r.rotation.y = Math.PI / 4; r.scale.set(2.15, 1, 1.85);
+    for (const x of [-.65, .65]) box(b, .6, .6, .05, 0xffe39a, x, .95, 1.07); for (const x of [-.65, .65]) box(b, .6, .6, .05, 0x5d8494, x, .95, -1.07); if (i % 3 === 0) box(b, .35, .8, .35, 0x8c5a44, .7, 2.5, .3);
+    const r2 = g.rub = new T.Group(); r2.visible = false; g.add(r2); box(r2, 2.5, .2, 2.1, 0x6b6257, 0, .1, 0); for (let k = 0; k < 7; k++) { const q = box(r2, 1.5 - k * .12, .16, .28, [0x8a6a48, 0x57493c, 0xa39a8a][k % 3], Math.sin(k * 2.3 + i) * .8, .3 + k * .05, Math.cos(k * 3.1 + i) * .7); q.rotation.set(.2 * Math.sin(k), k * 1.1 + i, .25 * Math.cos(k)); } return g;
+  }
+
+  const N = 26, V = window.View = {
+    N, T, model, mat, shake: 0, storm: 0, stormTo: 0, t: 0, waves: [], icons: {},
+    init(el) {
+      const r = this.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; el.appendChild(r.domElement);
+      const s = this.s = new T.Scene(); s.background = new T.Color(0x8fd0dc); s.fog = new T.Fog(0x8fd0dc, 90, 190); this.cam = new T.PerspectiveCamera(40, 1, 1, 400);
+      this.hemi = new T.HemisphereLight(0xe4f5fa, 0x8a7a5a, .68); s.add(this.hemi); const d = this.sun = new T.DirectionalLight(0xfff0d2, .68); d.position.set(-22, 40, 16); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); d.shadow.bias = -.001; d.shadow.normalBias = .08; Object.assign(d.shadow.camera, { left: -24, right: 24, top: 26, bottom: -26, near: 2, far: 90 }); d.target.position.set(0, 0, -3); s.add(d, d.target);
+      // 陸
+      const L = new T.Group(); s.add(L); box(L, 90, 4, 40, 0xa9b87c, 0, -1.6, 27); box(L, 90, 2.4, 1.1, 0xbdb7a8, 0, -.25, 6.4); box(L, 90, .3, 1.3, 0xddd8ca, 0, 1.05, 6.4); box(L, 90, .06, 1.9, 0x70777a, 0, .43, 7.9 + 3.3); for (let i = -11; i < 12; i++) box(L, 1.4, .02, .14, 0xf5f3ec, i * 3.4, .48, 11.2);
+      for (let i = 0; i < 26; i++) { const x = (i % 2 ? 1 : -1) * (15 + (i * 37 % 20) * .8), z = 9 + (i * 53 % 24); const k = 1 + (i % 4) * .2; cyl(L, .2, .25, 1, 5, 0x7a5a3c, x, .8, z); cyl(L, 0, 1.2 * k, 2.8 * k, 7, 0x4f8557, x, 2.4 * k, z); }
+      for (const q of [-1, 1]) { const h = new T.Mesh(new T.DodecahedronGeometry(12, 1), mat(0x7b9c6c)); h.scale.set(1, .55, 2.1); h.position.set(q * 26.5, -2, -9); h.receiveShadow = true; L.add(h); }
+      const lh = this.light = model('light'); lh.position.set(10.7, 5, 5.6); s.add(lh);
+      add(s, new T.BoxGeometry(80, 1, 80), 0xb99f68, 0, -2.1, -34).castShadow = false;
+      // 海
+      const g = this.wg = new T.PlaneGeometry(70, 76, 70, 92).rotateX(-Math.PI / 2); g.translate(0, 0, -32); this.wb = new Float32Array(g.attributes.position.array); g.setAttribute('color', new T.BufferAttribute(new Float32Array(this.wb.length), 3));
+      const w = new T.Mesh(g, new T.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 60, specular: 0x2c5a62, transparent: true, opacity: .87 })); w.receiveShadow = true; w.frustumCulled = false; s.add(w);
+      // 落ちる場所の輪とクレーン
+      this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthTest: false })); this.ring.renderOrder = 9; this.ring.visible = false; s.add(this.ring);
+      this.hook = new T.Group(); cyl(this.hook, .06, .06, 40, 5, 0x222a2e, 0, 21, 0); box(this.hook, 1.1, .9, .7, 0xe5482d, 0, .7, 0); this.hook.visible = false; s.add(this.hook);
+      this.warn = [0, 1].map(() => { const m = new T.Mesh(new T.PlaneGeometry(1, 30).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xe5301c, transparent: true, opacity: .4, depthWrite: false })); m.position.set(0, .7, -15); m.visible = false; m.renderOrder = 4; s.add(m); return m; });
+      const n = this.pn = 520; this.pp = new Float32Array(n * 3).fill(-99); this.pv = new Float32Array(n * 3); this.pl = new Float32Array(n); this.pi = 0; const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(this.pp, 3)); this.pts = new T.Points(pg, new T.PointsMaterial({ color: 0xf6fdff, size: .8, transparent: true, opacity: .92, depthWrite: false })); this.pts.frustumCulled = false; this.pts.renderOrder = 7; s.add(this.pts);
+      const m = 500, a = new Float32Array(m * 6); for (let i = 0; i < m; i++) { const x = Math.random() * 60 - 30, y = Math.random() * 40, z = Math.random() * 60 - 38; a.set([x, y, z, x - .4, y + 2, z - .8], i * 6); } const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(a, 3)); this.rain = new T.LineSegments(rg, new T.LineBasicMaterial({ color: 0xdcecf0, transparent: true, opacity: .4, depthWrite: false })); this.rain.frustumCulled = false; this.rain.renderOrder = 6; s.add(this.rain);
+      this.homes = []; addEventListener('resize', () => this.size()); this.size();
+    },
+    size() {
+      const e = this.r.domElement.parentElement, w = e.clientWidth || 1, h = e.clientHeight || 1, c = this.cam; this.r.setSize(w, h); c.aspect = w / h; const t = Math.tan(c.fov * Math.PI / 360);
+      this.d = Math.max(13.8 / (t * c.aspect), 46); c.updateProjectionMatrix(); this.oz = -3; this.look(0, 0);
+      while (this.oz < 8 && this.screen(0, 1, 15)[1] > h - 138) { this.oz += .5; this.look(0, 0); } // 手前の家がカードに隠れない位置まで寄せる
+    },
+    look(x, y) { const c = this.cam, d = this.d; c.position.set(x, d * .74 + y, this.oz + d * .67); c.lookAt(x, 0, this.oz); c.updateMatrixWorld(); },
+    makeIcons(keys) { // カード用の絵を、本物の3Dモデルから撮る
+      const s = new T.Scene(), c = new T.PerspectiveCamera(30, 1, .1, 60), old = this.r.getPixelRatio(), size = new T.Vector2(); this.r.getSize(size); s.add(new T.HemisphereLight(0xffffff, 0x9a8a6a, .75)); const l = new T.DirectionalLight(0xffffff, .6); l.position.set(-3, 6, 5); s.add(l);
+      this.r.setPixelRatio(1); this.r.setSize(200, 200); this.r.setClearColor(0, 0); const cv = document.createElement('canvas'); cv.width = cv.height = 200;
+      keys.forEach(k => { const m = model(k); m.rotation.y = -.5; s.add(m); const b = new T.Box3().setFromObject(m), q = b.getSize(new T.Vector3()).length(), o = b.getCenter(new T.Vector3()); c.position.set(o.x, o.y + q * .75, o.z + q * 1.75); c.lookAt(o); s.background = new T.Color(0xf3eddd); this.r.render(s, c); const x = cv.getContext('2d'); x.drawImage(this.r.domElement, 0, 0, 200, 200); this.icons[k] = cv.toDataURL('image/jpeg', .85); s.remove(m); });
+      this.r.setPixelRatio(old); this.r.setSize(size.x, size.y); this.size();
+    },
+    setHomes(list) { this.homes.forEach(h => this.s.remove(h)); this.homes = list.map((h, i) => { const m = house(i); m.position.set(h.x, .4, h.z); this.s.add(m); return m; }); },
+    homeModel(i) { const g = new T.Group(), h = house(i); h.position.y = -1.3; g.add(h); return g; },
+    home(i, k, hit) { const m = this.homes[i]; if (!m) return; m.k = k; if (k > 0) m.visible = true; if (hit) m.hit = 1; },
+    ray(px, py) { const r = this.r.domElement.getBoundingClientRect(), c = new T.Raycaster(); c.setFromCamera(new T.Vector2((px - r.left) / r.width * 2 - 1, 1 - (py - r.top) / r.height * 2), this.cam); return c; },
+    ground(px, py, y) { const p = new T.Vector3(); return this.ray(px, py).ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), p) ? p : null; },
+    screen(x, y, z) { const v = new T.Vector3(x, y, z).project(this.cam), e = this.r.domElement; return [(v.x + 1) / 2 * e.clientWidth, (1 - v.y) / 2 * e.clientHeight]; },
+    splash(x, z, n, p, w) { for (let i = 0; i < n; i++) { const k = this.pi = (this.pi + 1) % this.pn, a = Math.random() * 6.28, v = p * (.4 + Math.random() * .6); this.pp.set([x + (Math.random() - .5) * (w || 2), .4, z + (Math.random() - .5) * 1.6], k * 3); this.pv.set([Math.cos(a) * v * .45, v, Math.sin(a) * v * .45], k * 3); this.pl[k] = 1.8; } },
+    hAt(w, x) { const c = Math.max(0, Math.min(N - 1.001, x + N / 2 - .5)), i = Math.floor(c), f = c - i; return w.h[i] * (1 - f) + w.h[i + 1] * f; },
+    frame(dt) {
+      this.t += dt; const t = this.t, S = this.storm += (this.stormTo - this.storm) * Math.min(1, dt * 1.5), sky = this.s.background.set(0x8fd0dc).lerp(new T.Color(0x3d525f), S); this.s.fog.color.copy(sky); this.sun.intensity = .68 - S * .36; this.hemi.intensity = .68 - S * .12;
+      const a = this.wg.attributes.position.array, b = this.wb, c = this.wg.attributes.color.array, amp = .16 + S * .3;
+      for (let i = 0; i < b.length; i += 3) {
+        const x = b[i], z = b[i + 2]; let y = (Math.sin(x * .5 + t * 1.3) * .5 + Math.sin(z * .6 - t * 2 + x * .15) * .6) * amp, foam = 0;
+        for (const w of this.waves) { const d = z - w.z; if (d > -7 && d < 3) { const h = this.hAt(w, x), e = d > 0 ? Math.exp(-d * d * 1.1) : Math.exp(-d * d / 7); y += h * e; if (d > -1.3 && h > .5) foam = Math.max(foam, Math.min(1, h * .5) * Math.exp(-(d + .1) * (d + .1) * 1.5)); } }
+        if (z > 4.4) foam = Math.max(foam, .35 + Math.sin(x + t * 2) * .15);
+        const k = Math.min(1, Math.max(0, (z + 34) / 40)); a[i + 1] = y; c[i] = .05 + k * .12 + foam * .8; c[i + 1] = .36 + k * .24 + foam * .4 - S * .08; c[i + 2] = .5 + k * .16 + foam * .33 - S * .06;
+      }
+      this.wg.attributes.position.needsUpdate = this.wg.attributes.color.needsUpdate = true;
+      for (let i = 0; i < this.pn; i++) if (this.pl[i] > 0) { this.pl[i] -= dt; this.pv[i * 3 + 1] -= 20 * dt; for (let k = 0; k < 3; k++) this.pp[i * 3 + k] += this.pv[i * 3 + k] * dt; if (this.pl[i] <= 0 || this.pp[i * 3 + 1] < -1) { this.pl[i] = 0; this.pp[i * 3 + 1] = -99; } } this.pts.geometry.attributes.position.needsUpdate = true;
+      this.rain.visible = S > .1; this.rain.position.y = -(t * 50 % 14); this.rain.material.opacity = S * .45;
+      this.homes.forEach((m, i) => { const k = m.k === undefined ? 1 : m.k; m.hit = Math.max(0, (m.hit || 0) - dt * 2.5); m.q = (m.q === undefined ? 1 : m.q) + (k - (m.q === undefined ? 1 : m.q)) * Math.min(1, dt * 6); const q = m.q; m.b.scale.set(1 + (1 - q) * .3, Math.max(.12, q > .01 ? .55 + q * .45 : .12), 1 + (1 - q) * .3); if (k <= 0) m.b.scale.y = Math.max(.14, q); m.b.visible = !(m.rub.visible = k <= 0 && q < .12); m.b.rotation.z = Math.sin(t * 45) * m.hit * .12 + (1 - q) * .12 * (i % 2 ? 1 : -1); });
+      this.shake = Math.max(0, this.shake - dt * 2.4); const k = Math.min(1.6, this.shake); this.look((Math.random() - .5) * k, (Math.random() - .5) * k); this.r.render(this.s, this.cam);
+    }
+  };
+
+  // 効果音はその場で合成する
+  let ac = null;
+  window.Snd = {
+    on: true,
+    wake() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } },
+    tone(f, d, type, v, to, at) { if (!ac || !this.on) return; const t = ac.currentTime + (at || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); },
+    noise(d, v, f) { if (!ac || !this.on) return; const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6); const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); l.type = 'lowpass'; l.frequency.value = f; g.gain.value = v; s.buffer = b; s.connect(l).connect(g).connect(ac.destination); s.start(); },
+    play(k, p) { p = p || 1; ({ grab: () => this.tone(330, .08, 'square', .04, 480), drop: () => this.tone(500, .2, 'sine', .06, 180), thud: () => { this.tone(130 / p, .28, 'sine', Math.min(.6, .25 * p), 38); this.noise(.2, .14 * p, 600); }, smash: () => { this.noise(.7, .55, 2400); this.tone(90, .4, 'sine', .5, 30); [660, 880, 1320].forEach((f, i) => this.tone(f * (1 + (p - 1) * .12), .16, 'triangle', .1, 0, i * .05)); }, wave: () => this.noise(1.3, .22, 500), hit: () => { this.noise(.45, .4, 900); this.tone(200, .35, 'sawtooth', .1, 60); }, turn: () => this.tone(420, .16, 'square', .05, 620), zuru: () => [392, 466, 440, 587].forEach((f, i) => this.tone(f, .11, 'square', .05, 0, i * .08)), busted: () => { this.tone(700, .5, 'sawtooth', .12, 140); this.tone(233, .6, 'square', .07, 0, .15); }, save: () => [784, 1047, 1319].forEach((f, i) => this.tone(f, .14, 'triangle', .13, 0, i * .07)), warn: () => [0, .22].forEach(a => this.tone(740, .15, 'square', .04, 0, a)), win: () => [523, 523, 523, 698, 880, 1047].forEach((f, i) => this.tone(f, .28, 'triangle', .15, 0, i * .11)), lose: () => [392, 330, 262, 196].forEach((f, i) => this.tone(f, .4, 'triangle', .15, 0, i * .22)), tap: () => this.tone(560, .06, 'triangle', .1), horn: () => { this.tone(110, 1.1, 'sawtooth', .13); this.tone(138, 1.1, 'sawtooth', .1); } }[k] || (() => {}))(); }
+  };
+})();
+</script>
+<script>// ルールと操作。step() が1/60秒ぶん進める。
+{
+  const $ = id => document.getElementById(id), C = CANNON, N = View.N, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // life=波をどれだけ受け止めたら砕けるか
+  const LIFE = { tetra: 5, caisson: 11, container: 4, bus: 8, pudding: 7, cat: 10, buddha: 34, home: 9, light: 22 };
+  // m=重さ, ab=波を弱める力, s=箱の大きさ, need=使えるようになるお礼ポイント
+  const KINDS = {
+    tetra:     { name: '消波ブロック', m: 15, ab: .55, r: 1.35, w: 5, need: 0, say: '転がって、からみ合う' },
+    caisson:   { name: 'ケーソン', m: 55, ab: .8, s: [4, 3, 2.6], w: 3, need: 0, say: '重くて頼れる箱' },
+    container: { name: 'コンテナ', m: 17, ab: .6, s: [4.6, 2, 2], w: 3, need: 0, say: '長いけど軽い' },
+    bus:       { name: '廃バス', m: 34, ab: .7, s: [5.6, 2.4, 2.2], w: 2, need: 200, say: '次は、海の底' },
+    pudding:   { name: '巨大プリン', m: 30, ab: .75, s: [3.4, 2.8, 3.4], w: 1.5, need: 800, say: '波をぷるんとはね返す' },
+    cat:       { name: '招き猫', m: 48, ab: .7, s: [2.6, 3.8, 2.2], w: 1.3, need: 2000, say: '波を止めるたびお礼が増える' },
+    buddha:    { name: '大仏', m: 140, ab: .95, s: [4, 5, 3.2], w: .9, need: 4000, say: '波のほうがよける' }
+  };
+  const KEYS = Object.keys(KINDS), SAVE = 'tomero-anime-1', SHORE = 5.6;
+  const UPS = [
+    { id: 'supply', t: '補給トラック増便', d: 'つぎの物が届くのが20%早くなる', max: 4 }, { id: 'heavy', t: 'ずっしり', d: '落とす物が全部30%重くなる', max: 4 },
+    { id: 'big', t: 'でっかくなる', d: '落とす物が15%大きくなる', max: 3 }, { id: 'smash', t: '波つぶし名人', d: '波つぶしの幅と威力が上がる', max: 4 },
+    { id: 'wall', t: '堤防かさ上げ', d: '低い波なら町に入らなくなる', max: 4 }, { id: 'twin', t: 'おまけ投下', d: '落とすと消波ブロックがもう1個ついてくる', max: 2 },
+    { id: 'fix', t: '大工さん総出', d: 'こわれた家を4けん建て直す', max: 99 }, { id: 'rare', t: '変な物ほど届く', d: '重い物や珍しい物が届きやすくなる', max: 3 },
+    { id: 'tea', t: '見張りにお茶', d: '予報士のよそ見が長くなる。ズルし放題', max: 3 }, { id: 'slow', t: '向かい風', d: '波の進みが12%おそくなる', max: 3 }
+  ];
+  let P = { pts: 0, best: 0, plays: 0 }; try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && isFinite(d.pts)) P = { pts: +d.pts, best: +d.best || 0, plays: +d.plays || 0 }; } catch (e) { /* 保存なしでも遊べる */ }
+  const store = () => { try { localStorage.setItem(SAVE, JSON.stringify(P)); } catch (e) { /* 同上 */ } };
+
+  const G = window.Game = { mode: 'title', things: [], waves: [], homes: [], slots: [], up: {}, slow: 0, fast: false,
+    tune: { a: .95, b: .1, s: 4.8, d: 1.7 } }; // 難しさ: 波の伸び(a,b)、補給の間隔(秒)、家の傷みやすさ
+  const lv = id => G.up[id] || 0;
+  let W, matB, held = null, ptr = null, combo = 0, comboT = 0;
+
+  function world() {
+    W = G.W = new C.World(); W.gravity.set(0, -24, 0); W.solver.iterations = 9; W.allowSleep = true; W.broadphase = new C.SAPBroadphase(W); matB = new C.Material('b');
+    W.addContactMaterial(new C.ContactMaterial(matB, matB, { friction: .75, restitution: .05 }));
+    const st = (hx, hy, hz, x, y, z) => { const b = new C.Body({ mass: 0, material: matB }); b.addShape(new C.Box(new C.Vec3(hx, hy, hz))); b.position.set(x, y, z); W.addBody(b); };
+    st(40, 1, 40, 0, -2.6, -34); st(40, 2, 20, 0, -1.6, 26); st(40, 1.4, .55, 0, -.25, 6.4); st(1, 20, 60, -14.6, 0, -20); st(1, 20, 60, 14.6, 0, -20);
+  }
+  function spawn(kind, x, y, z, extra) {
+    const k = KINDS[kind] || extra, sc = KINDS[kind] ? 1 + lv('big') * .15 : 1, m = k.m * (KINDS[kind] ? (1 + lv('heavy') * .3) * Math.pow(sc, 2) : 1), b = new C.Body({ mass: m, material: matB, linearDamping: .05, angularDamping: .25 });
+    if (kind === 'tetra') { b.addShape(new C.Sphere(.62 * sc)); [[0, 1, 0], [.94, -.33, 0], [-.47, -.33, .82], [-.47, -.33, -.82]].forEach(d => b.addShape(new C.Sphere(.46 * sc), new C.Vec3(d[0] * sc, d[1] * sc, d[2] * sc))); }
+    else if (k.r) b.addShape(new C.Sphere(k.r)); else b.addShape(new C.Box(new C.Vec3(k.s[0] / 2 * sc, k.s[1] / 2 * sc, k.s[2] / 2 * sc)));
+    b.position.set(x, y, z); b.allowSleep = true; b.sleepSpeedLimit = .35; b.sleepTimeLimit = .6; W.addBody(b);
+    const o = { kind, k, b, m, sc, mesh: k.mesh || View.model(kind), fresh: 0, age: 0, life: LIFE[kind] || 0, full: LIFE[kind] || 1 }; o.mesh.scale.multiplyScalar(sc); View.s.add(o.mesh); b.o = o; G.things.push(o);
+    b.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 4 && o.age - (o.bump || -1) > .15) { o.bump = o.age; o.thud = Math.max(o.thud || 0, v * Math.min(2.2, o.m / 40)); } if (o.fresh && e.body.o && e.body.o.kind === 'ship' && v > 3) o.ram = e.body.o; });
+    return o;
+  }
+  function kill(o) { if (o.dead) return; o.dead = true; if (held && held.o === o) held = null; G.dead = true; }
+  function sweep() { if (!G.dead) return; G.dead = false; G.things = G.things.filter(o => { if (!o.dead) return true; W.removeBody ? W.removeBody(o.b) : W.remove(o.b); View.s.remove(o.mesh); o.mesh.traverse(m => m.geometry && m.geometry.dispose()); return false; }); }
+
+  // ---- 文字の演出 ----
+  function pop(t, x, y, z, cls) { if (G.fast) return; const d = document.createElement('div'), p = View.screen(x, y, z); d.textContent = t; d.className = cls || ''; d.style.left = clamp(p[0], cls === 'big' ? 150 : 70, innerWidth - (cls === 'big' ? 150 : 70)) + 'px'; d.style.top = clamp(p[1], 110, innerHeight - 170) + 'px'; $('pops').append(d); setTimeout(() => d.remove(), 1000); }
+  function banner(t, s) { if (G.fast) return; $('banner').innerHTML = ''; const b = document.createElement('b'), i = document.createElement('span'); b.textContent = t; i.textContent = s || ''; $('banner').append(b, i); $('banner').className = ''; void $('banner').offsetWidth; $('banner').className = 'go'; }
+  const sfx = (k, p) => { if (!G.fast) Snd.play(k, p); };
+  const buzz = n => { try { if (!G.fast && navigator.vibrate) navigator.vibrate(n); } catch (e) { /* 対応していない端末 */ } };
+  const gain = n => { G.score += n; };
+
+  // ---- ズル。見張りの予報士がよそ見をしているすきにやる ----
+  const eye = G.eye = { st: 'away', t: 6 };
+  function setEye(st, t) { eye.st = st; eye.t = t; if (!G.fast) $('eye').className = st; }
+  function eyeStep(dt) {
+    if (G.round < 2) return; if ((eye.t -= dt) <= 0) { if (eye.st === 'away') { setEye('turn', .8); sfx('turn'); } else if (eye.st === 'turn') setEye('look', rnd(1.8, 3.2)); else setEye('away', rnd(4.5, 8) + lv('tea') * 2.5); }
+    if (eye.st === 'look' && held && held.cheat) caught();
+  }
+  function caught() {
+    const h = held; held = null; if (h && h.o && !h.o.dead) drop(h.o, 0, 0); G.busted++; combo = 0; G.score = Math.max(0, G.score - 20); if (G.mode === 'storm') G.total++; setEye('look', 3); View.shake += .8; sfx('busted'); buzz(120); banner('見られた！', G.mode === 'storm' ? 'ばつとして波が1つ増えた' : 'お礼を20へらされた');
+  }
+  function mayCheat() { if (G.round < 2) return false; if (eye.st === 'look') { caught(); return false; } return true; }
+  function cheated(t, n, x, y, z) { G.cheats++; gain(n); pop(`${t} +${n}`, x, y, z, 'big'); sfx('zuru'); }
+  function grabHome(i) {
+    const h = G.homes[i], k = { m: 42, s: [2.5, 2.6, 2.1], ab: .7, mesh: View.homeModel(i), back(o) { h.hp = Math.max(1, o.wet ? Math.min(h.was, 1.5) : h.was); h.away = false; View.home(i, h.hp / 3); if (!G.fast) paintHomes(); } };
+    h.was = h.hp; h.away = true; View.homes[i].visible = false; const o = spawn('home', h.x, 2.2, h.z, k); o.home = h; return o;
+  }
+  function grabLight() { G.lightOut = true; View.light.visible = false; const p = View.light.position; return spawn('light', p.x, p.y, p.z, { m: 95, s: [2.2, 7.6, 2.2], ab: .85, mesh: View.model('light'), back() { G.lightOut = false; View.light.visible = true; } }); }
+
+  // ---- 進行 ----
+  function newRun() {
+    G.things.forEach(kill); sweep(); G.waves.length = 0; G.up = {}; G.score = 0; G.round = 0; G.saved = 0; G.smashed = 0; G.cheats = 0; G.busted = 0; G.lightOut = false; View.light.visible = true; setEye('away', 7); G.homes = []; held = null;
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) G.homes.push({ x: (i - 3) * 3.7, z: 8.9 + r * 4.6, hp: 3, col: i, row: r }); View.setHomes(G.homes);
+    G.slots = [0, 1, 2].map(i => ({ kind: ['caisson', 'tetra', 'container'][i], t: 0 })); nextRound();
+  }
+  const alive = () => G.homes.filter(h => h.hp > 0).length;
+  function nextRound() {
+    G.round++; G.mode = 'prep'; G.time = G.round === 1 ? 14 : 11; G.sent = 0; G.total = 4 + Math.floor(G.round * .6); G.H = 1.1 + G.round * G.tune.a + G.round * G.round * G.tune.b; G.next = 0; G.start = alive(); View.stormTo = .15; G.shipDone = !(G.round % 3 === 0); G.helpT = 5; G.plan = null; if (G.lightOut && !G.things.some(o => o.kind === 'light')) { G.lightOut = false; View.light.visible = true; } if (!G.fast) $('eye').hidden = G.round < 2; paint();
+    banner(`台風${G.round}号`, G.round === 1 ? 'カードを海へドラッグして落とそう' : G.round === 2 ? '波も家も灯台もつかめる。よそ見中にズルしよう' : G.round % 3 === 0 ? '暴走船が来るぞ！' : G.round === 10 ? '史上最大。これを越えれば伝説' : 'いまのうちに壁をつくれ');
+  }
+  function planWave() { if (!G.fast) $('drag').hidden = true; const last = G.sent === G.total - 1; G.plan = { x: rnd(-9.5, 9.5), w: rnd(3, 4.6) + (last ? 2 : 0), k: last ? 1.35 : rnd(.85, 1.1), t: 2.1, last }; sfx('warn'); if (last) banner('大波が来る！', '波の頭に落としてつぶせ'); else if (G.round === 1 && G.sent === 0) banner('波が来る！', '波の頭に落とすと、つぶせる'); }
+  function launch() { const p = G.plan, h = []; for (let i = 0; i < N; i++) { const x = i - N / 2 + .5, d = (x - p.x) / p.w; h.push(G.H * p.k * (.34 + .8 * Math.exp(-d * d))); } G.waves.push({ z: -34, h, hit: new Set(), v: 8.2 * (1 + G.round * .02) * Math.pow(.88, lv('slow')), peak: Math.max(...h) }); G.sent++; G.plan = null; G.next = Math.max(2.1, 4.1 - G.round * .15); sfx('wave'); }
+
+  function drop(o, vx, vz) {
+    o.b.velocity.set(clamp(vx, -13, 13), -10, clamp(vz, -13, 13)); o.b.angularDamping = .25; o.fresh = 1; o.drops = (o.drops || 0) + 1; sfx('drop');
+    if (o.k.person || o.k.boat) return;
+    if (lv('twin') && o.drops === 1) for (let i = 0; i < lv('twin'); i++) { const t = spawn('tetra', o.b.position.x + (i ? -1.5 : 1.5), o.b.position.y + 3, o.b.position.z - 1); t.b.velocity.set(vx * .5, -8, vz * .5); t.fresh = 1; t.drops = 1; }
+  }
+  // 水面に着いた瞬間に波の頭があれば「波つぶし」
+  function touch(o) {
+    o.fresh = 0; const p = o.b.position; if (o.k.back && !o.wet) { o.wet = 1; if (o.home) { o.home.hp = 0; View.home(G.homes.indexOf(o.home), 0); if (!G.fast) paintHomes(); cheated('家を投げた！', 10, p.x, 4, p.z); } else cheated('灯台を投げた！', 20, p.x, 4, p.z); }
+    View.splash(p.x, p.z, clamp(o.m * .7, 14, 60), 6 + Math.min(9, o.m / 12), 3); View.shake += Math.min(.9, o.m / 110);
+    for (const w of G.waves) {
+      if (Math.abs(w.z - p.z) > 2.3 + lv('smash') * .3 || w.z > SHORE) continue;
+      const half = 2 + Math.min(3.5, o.m / 28) + lv('smash') * .8, pw = Math.min(.97, .55 + o.m / 130 + lv('smash') * .08), before = Math.max(...w.h.filter((_, i) => Math.abs(i - N / 2 + .5 - p.x) < half)); if (!(before > .7)) continue;
+      w.h = w.h.map((h, i) => { const d = Math.abs(i - N / 2 + .5 - p.x); return h * (1 - pw * clamp(1.5 - d / half, 0, 1)); });
+      combo++; comboT = 7; G.smashed++; const n = Math.round(before * 4) * Math.min(5, combo); gain(n); G.slow = .3; View.shake += .8; View.splash(p.x, w.z, 90, 15, half * 2); sfx('smash', combo); buzz(40);
+      pop(combo > 1 ? `波つぶし ${combo}連続！ +${n}` : `波つぶし！ +${n}`, p.x, 3, p.z, 'big'); return;
+    }
+  }
+
+  function wavesStep(dt) {
+    for (const w of G.waves) {
+      if (held && held.wave === w) {
+        w.z += clamp((held.z - w.z) * 7, -24, w.v * .5) * dt; held.t += dt; if (Math.random() < dt * 20) View.splash(held.x, w.z, 3, 6);
+        if (w.z < -25) { held = null; w.gone = true; View.splash(0, w.z, 80, 12, 22); cheated('波を沖に返した！', 30, 0, 3, -20); continue; }
+        if (held.t > 2.6) { held = null; pop('ぬるっ', 0, 3, w.z); }
+      } else w.z += w.v * dt;
+      const h = w.h;
+      for (const o of G.things) {
+        const b = o.b, p = b.position; if (w.hit.has(o) || (held && held.o === o) || p.y > 7) continue; b.computeAABB(); const a = b.aabb;
+        if (w.z < a.lowerBound.z || w.z > a.upperBound.z + 1) continue;
+        const c0 = clamp(Math.floor(a.lowerBound.x + N / 2), 0, N - 1), c1 = clamp(Math.ceil(a.upperBound.x + N / 2) - 1, 0, N - 1); let av = 0; for (let c = c0; c <= c1; c++) av += h[c]; av /= c1 - c0 + 1; if (a.lowerBound.y > av + .3) continue; w.hit.add(o); if (av < .25) continue;
+        const wide = c1 - c0 + 1, light = o.k.float, dv = Math.min(light ? 5 : 11, av * av * wide * 1.35 / o.m * (light ? .25 : 1)); b.wakeUp(); b.velocity.z += dv; b.velocity.y += dv * .3; b.angularVelocity.x += dv * .12; b.angularVelocity.y += rnd(-.2, .2) * dv;
+        if (light) continue; const f = clamp((a.upperBound.y + .9) / (av + .5), 0, 1), ab = o.k.ab * f; for (let c = c0; c <= c1; c++) h[c] *= 1 - ab;
+        o.life -= av * ab; const sh = o.sc * (.78 + .22 * Math.max(0, o.life / o.full)); o.mesh.scale.setScalar(sh);
+        if (o.life <= 0) { pop('砕けた', p.x, 3, p.z); View.splash(p.x, p.z, 45, 9, 4); sfx('thud', 1.4); kill(o); }
+        if (av * ab > .5) { View.splash(p.x, w.z, clamp(av * wide * 2.4, 6, 40), 4 + av * 2.4, wide); View.shake += Math.min(.35, av * .07); if (!w.snd || w.snd < w.z - 2) { w.snd = w.z; sfx('hit'); } }
+        if (o.kind === 'cat' && av * ab > .4) { gain(8); pop('+8 ご利益', p.x, 4, p.z); }
+        if (o.kind === 'pudding') { o.jig = 1; for (let c = Math.max(0, c0 - 2); c <= Math.min(N - 1, c1 + 2); c++) h[c] *= .72; }
+      }
+      for (let c = 0; c < N; c++) w.t = 0; const q = h.slice(), s = Math.min(.5, dt * 1.6); for (let c = 0; c < N; c++) h[c] += ((q[Math.max(0, c - 1)] + q[Math.min(N - 1, c + 1)]) / 2 - q[c]) * s;
+      if (!w.shore && w.z >= SHORE) { w.shore = true; ashore(w); }
+    }
+    G.waves = G.waves.filter(w => w.z < 9 && !w.gone);
+  }
+  function ashore(w) {
+    if (held && held.o && held.o.home && w.peak > 1.2) held.o.dodged = 1;
+    const wall = .75 + lv('wall') * .4; let any = 0;
+    for (let i = 0; i < 7; i++) {
+      const c = Math.round(((i - 3) * 3.7) + N / 2); let a = 0; for (let k = -2; k < 2; k++) a += Math.max(0, w.h[clamp(c + k, 0, N - 1)] - wall) / 4; if (a < .06) continue; any += a;
+      let d = a * G.tune.d; for (const h of G.homes.filter(q => q.col === i)) { if (h.hp <= 0 || d <= 0) continue; hurt(h, Math.min(d, h.row ? .9 : 1.5)); d -= 1.6; } // 1つの波で一気に全滅しないよう上限をつける View.splash((i - 3) * 3.7, 7, 8 + a * 12, 5 + a * 3, 3);
+    }
+    if (any) { View.shake += Math.min(1.2, any * .3); sfx('hit'); combo = 0; } else { gain(5); if (w.peak > 1.5) pop('防いだ！ +5', 0, 2, 5); }
+  }
+  function hurt(h, d) { if (h.away) return; const i = G.homes.indexOf(h), was = h.hp; h.hp = Math.max(0, h.hp - d); View.home(i, h.hp / 3, true); if (was > 0 && h.hp <= 0) { pop('こわれた…', h.x, 3, h.z, 'bad'); View.splash(h.x, h.z, 24, 8, 3); sfx('thud', 1.6); buzz(80); } paintHomes(); }
+
+  const LIGHT = { person: { m: 4, r: .8, float: 1, person: 1, ab: 0 }, boat: { m: 9, s: [1.7, 1, 4], float: 1, boat: 1, ab: 0 }, ship: { m: 260, s: [3.6, 3, 9], float: 1, ship: 1, ab: 0 } };
+  function step(dt) {
+    if (G.mode !== 'prep' && G.mode !== 'storm') return;
+    // 補給
+    G.slots.forEach((s, i) => { if (!s.kind) { s.t -= dt; if (s.t <= 0) { s.kind = pick(); if (!G.fast) paintSlot(i); } } });
+    if ((comboT -= dt) < 0) combo = 0; eyeStep(dt);
+    if (G.mode === 'prep') { G.time -= dt; if (G.time <= 0) { G.mode = 'storm'; View.stormTo = .5 + Math.min(.5, G.round * .06); planWave(); } }
+    else {
+      if (G.plan) { if ((G.plan.t -= dt) <= 0) launch(); } else if (G.sent < G.total) { if ((G.next -= dt) <= 0) planWave(); }
+      if ((G.helpT -= dt) <= 0 && G.sent < G.total) { G.helpT = rnd(7, 11); const boat = Math.random() < .4; spawn(boat ? 'boat' : 'person', rnd(-10, 10), .5, rnd(-19, -11), LIGHT[boat ? 'boat' : 'person']); if (!G.helped) { G.helped = 1; banner('助けて！', 'つかんで町に降ろすと救助'); } }
+      if (!G.shipDone && G.sent >= 2) { G.shipDone = true; const o = spawn('ship', rnd(-6, 6), .2, -30, Object.assign({}, LIGHT.ship)); o.hp = 2 + Math.floor(G.round / 3); sfx('horn'); banner('暴走船！', `上から${o.hp}回ぶつけて沈めろ`); }
+      if (G.sent >= G.total && !G.plan && !G.waves.length && !G.things.some(o => o.kind === 'ship')) return clearRound();
+    }
+    // つかんでいる物は、指の位置へクレーンで引っぱる
+    if (held && held.o) { const o = held.o, b = o.b, sp = Math.max(7, 17 - o.m / 22); b.wakeUp(); const f = (t, p) => clamp((t - p) * sp, -46, 46); b.velocity.set(f(held.x, b.position.x), f(held.y, b.position.y), f(held.z, b.position.z)); b.angularVelocity.scale(.9, b.angularVelocity); if (!o.k.r) { b.angularVelocity.x -= b.quaternion.x * .5; b.angularVelocity.z -= b.quaternion.z * .5; } }
+    for (const o of G.things) {
+      const b = o.b, p = b.position; o.age += dt; if (held && held.o === o) continue;
+      if (o.fresh && p.y < 1.4 && p.z < SHORE) { if (o.k.float) o.fresh = 0; else touch(o); }
+      if (p.z < 5.8 && p.y < .6) {
+        if (o.k.float) { let y = 0; for (const w of G.waves) { const d = p.z - w.z; if (d > -5 && d < 3) y += View.hAt(w, p.x) * Math.exp(-d * d / 4) * .7; } const s = clamp(y - p.y + .5, 0, 1.6); b.force.y += o.m * 24 * s * 1.7; b.velocity.y *= 1 - dt * 3; b.velocity.x *= 1 - dt * .8; b.velocity.z *= 1 - dt * .8; b.angularVelocity.scale(1 - dt * 3, b.angularVelocity); b.angularVelocity.x -= b.quaternion.x * b.quaternion.w * .3; b.angularVelocity.z -= b.quaternion.z * b.quaternion.w * .3; b.wakeUp(); if (o.kind !== 'ship') b.velocity.z += dt * .9; }
+        else { b.velocity.x *= 1 - dt * 1.5; b.velocity.z *= 1 - dt * 1.5; }
+      }
+      if (o.kind === 'ship') { b.velocity.z += (3.1 + G.round * .1 - b.velocity.z) * dt * 1.6; b.velocity.x *= 1 - dt; b.angularVelocity.y = -b.quaternion.y * 1.5; b.quaternion.x *= .96; b.quaternion.z *= .96; if (p.z > 1.6 || o.age > 32) { if (p.z > 1.6) { G.homes.forEach(h => { if (Math.abs(h.x - p.x) < 4.2) hurt(h, h.row ? 1.6 : 3); }); View.shake += 1.6; View.splash(p.x, 6, 90, 14, 6); sfx('thud', 2.2); pop('つっこんだ！', p.x, 4, 6, 'bad'); } kill(o); } }
+      if (o.ram) { const s = o.ram; o.ram = null; o.fresh = 0; if (!s.dead) { s.hp--; b.velocity.set((p.x < 0 ? 1 : -1) * 9, 9, 3); b.angularVelocity.set(3, 2, 5); // 船の上に残らないよう、はね飛ばす
+        View.shake += 1; G.slow = .22; View.splash(s.b.position.x, s.b.position.z, 60, 13, 5); sfx('smash', 1); s.b.velocity.z -= 5; if (s.hp <= 0) { gain(80); pop('撃沈！ +80', s.b.position.x, 4, s.b.position.z, 'big'); kill(s); } else { pop(`あと${s.hp}回！`, s.b.position.x, 5, s.b.position.z, 'big'); } } }
+      if (o.k.back && p.z > (o.home ? 5.8 : 4.9)) { if (p.y < 3.4 || o.age > 20) { o.k.back(o); if (o.dodged) cheated('何もなかった顔', 15, p.x, 4, p.z); else sfx('drop'); kill(o); } }
+      else if (o.k.person || o.k.boat) { if (p.z > 6.6) { const by = o.drops; if (by) { G.saved++; const n = o.k.person ? 25 : 30; gain(n); pop(`救助！ +${n}`, p.x, 2.5, p.z, 'big'); sfx('save'); kill(o); } else if (o.k.boat) { const h = G.homes.filter(q => q.hp > 0).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0]; if (h) hurt(h, 1.2); kill(o); } else kill(o); } }
+      else if (p.z > 6.9 && o.kind !== 'ship') { // 流された物が町に落ちた
+        if (!o.crash) { o.crash = 1; const h = G.homes.find(q => q.hp > 0 && Math.abs(q.x - p.x) < 2.4 && Math.abs(q.z - p.z) < 2.6); if (h) hurt(h, 1); } if (o.age > 1 && b.velocity.norm() < .6) kill(o); }
+      if (o.thud) { View.shake += Math.min(.7, o.thud * .035); if (o.thud > 4) sfx('thud', clamp(o.thud / 12, .5, 2)); o.thud = 0; }
+      if (p.y < -8 || p.z < -60 || p.z > 40 || o.age > 60 && o.k.float) kill(o);
+    }
+    const solid = G.things.filter(o => !o.k.float); if (solid.length > 30) { const o = solid.filter(q => !held || held.o !== q).sort((a, b) => a.b.position.y - b.b.position.y || b.age - a.age)[0]; if (o) kill(o); }
+    sweep(); W.step(dt); wavesStep(dt); sweep();
+    if (!alive()) over(false);
+  }
+  function pick() { let t = 0; const L = KEYS.filter(k => KINDS[k].need <= P.pts).map(k => { const w = KINDS[k].w * (KINDS[k].m > 30 ? 1 + lv('rare') * .7 : 1); t += w; return [k, w]; }); let r = Math.random() * t; for (const [k, w] of L) if ((r -= w) <= 0) return k; return 'tetra'; }
+
+  function clearRound() {
+    G.things.forEach(o => { if (o.k.back && !o.wet && !o.dead) { o.k.back(o); kill(o); } }); G.mode = 'pick'; held = null; View.stormTo = 0; const a = alive(), bonus = a * (2 + G.round) + (a === G.start ? 20 : 0); gain(bonus); G.things.filter(o => o.k.float).forEach(kill); sweep(); if (G.round > P.best) { P.best = G.round; store(); } sfx('win'); if (G.fast) return;
+    setTimeout(() => {
+      if (G.mode !== 'pick') return; const L = UPS.filter(u => lv(u.id) < u.max && (u.id !== 'fix' || a < 14)).sort(() => Math.random() - .5); const fix = L.findIndex(u => u.id === 'fix'); if (a < 9 && fix > 2) L.splice(2, 0, L.splice(fix, 1)[0]);
+      card(`<h2>${G.round === 10 ? '台風10号を越えた！' : `台風${G.round}号を越えた！`}</h2><p>${a === G.start ? '1けんも失わなかった。' : ''}残った家 <b>${a}</b>けん、お礼 <b>+${bonus}</b></p>${G.round === 10 ? '<p>この町は伝説になりました。ここから先はどこまで行けるかの勝負です。</p>' : ''}<h3>1つえらぶ</h3><div class="ups">${L.slice(0, 3).map(u => `<button data-up="${u.id}"><b>${u.t}${lv(u.id) ? ` <small>Lv${lv(u.id) + 1}</small>` : ''}</b><span>${u.d}</span></button>`).join('')}</div>`);
+    }, 1100);
+  }
+  function takeUp(id) { G.up[id] = lv(id) + 1; if (id === 'fix') G.homes.filter(h => h.hp < 3).sort((a, b) => a.hp - b.hp).slice(0, 4).forEach(h => { h.hp = 3; h.away = false; View.home(G.homes.indexOf(h), 1); }); sfx('save'); uncard(); nextRound(); }
+  function over() {
+    G.mode = 'over'; held = null; View.stormTo = .3; sfx('lose'); if (G.fast) return; const before = P.pts; P.pts += G.score; P.plays++; store();
+    const got = KEYS.filter(k => KINDS[k].need > before && KINDS[k].need <= P.pts), nx = KEYS.find(k => KINDS[k].need > P.pts); paint();
+    setTimeout(() => card(`<h2>台風${G.round}号で町が流された</h2><div class="sum"><span>波つぶし</span><b>${G.smashed}回</b><span>救助</span><b>${G.saved}</b><span>ズル</span><b>${G.cheats}回</b><span>見つかった</span><b>${G.busted}回</b><span>もらったお礼</span><b>${G.score}</b></div>${got.map(k => `<div class="new"><img src="${View.icons[k]}" alt=""><div><b>${KINDS[k].name}が届くようになった！</b><span>${KINDS[k].say}</span></div></div>`).join('')}${nx ? `<p>あと<b>${KINDS[nx].need - P.pts}</b>で、つぎの物が届く</p><i class="bar"><i style="width:${P.pts / KINDS[nx].need * 100}%"></i></i>` : ''}<button class="main" data-go="run">もう1回</button>`), 1300);
+  }
+
+  // ---- 画面 ----
+  function card(h) { $('card').innerHTML = h; $('modal').hidden = false; } function uncard() { $('modal').hidden = true; }
+  $('modal').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.up) takeUp(b.dataset.up); if (b.dataset.go) { uncard(); Snd.play('tap'); newRun(); } };
+  function paintHomes() { $('hHome').textContent = alive() + 'けん'; $('hHome').className = alive() < 5 ? 'low' : ''; }
+  function paintSlot(i) { const s = G.slots[i], e = $('tray').children[i]; e.className = 'slot' + (s.kind ? '' : ' wait'); e.innerHTML = s.kind ? `<img src="${View.icons[s.kind]}" alt="" draggable="false"><b>${KINDS[s.kind].name}</b>` : '<b>届くまで…</b><i class="bar"><i></i></i>'; }
+  function paint() { if (G.fast) return; paintHomes(); $('hRound').textContent = `${G.round}号`; G.slots.forEach((_, i) => paintSlot(i)); $('hud').hidden = $('tray').hidden = false; }
+  function hud() {
+    $('hScore').textContent = G.score || 0; const pr = G.mode === 'prep'; $('call').hidden = !pr; if (pr) $('call').textContent = `台風まで ${Math.ceil(G.time)}秒　もう来い！`; $('left').hidden = G.mode !== 'storm'; if (G.mode === 'storm') $('left').textContent = `残りの波 ${G.total - G.sent + G.waves.length}`;
+    G.slots.forEach((s, i) => { if (!s.kind) { const b = $('tray').children[i].querySelector('.bar i'); if (b) b.style.width = (1 - s.t / s.T) * 100 + '%'; } });
+    const w = View.warn[0]; w.visible = !!G.plan && G.mode === 'storm'; if (w.visible) { w.position.x = G.plan.x; w.scale.x = G.plan.w * 1.7; w.material.opacity = .22 + Math.abs(Math.sin(View.t * 7)) * .3; }
+  }
+  $('left').onpointerdown = () => { if (G.mode !== 'storm' || G.round < 2 || G.sent >= G.total - 1) return; if (!mayCheat()) return; if (G.wipe > performance.now()) return pop('まだ早い', 0, 2, -14); G.wipe = performance.now() + 7000; G.total--; cheated('数字を書きかえた！', 15, 0, 2, -26); };
+  $('call').onclick = () => { Snd.play('tap'); if (G.mode === 'prep') { gain(Math.floor(G.time)); G.time = 0; } };
+  $('mute').onclick = () => { Snd.on = !Snd.on; $('mute').textContent = Snd.on ? '音あり' : '音なし'; };
+
+  // ---- つかむ、運ぶ、落とす ----
+  const playing = () => G.mode === 'prep' || G.mode === 'storm';
+  function aim(e) { if (held && held.wave) { const q = View.ground(e.clientX, e.clientY, 1); if (q) { held.x = clamp(q.x, -12, 12); held.z = Math.max(-34, q.z); } return; } const p = View.ground(e.clientX, e.clientY - 46, 1); if (!p || !held) return; held.x = clamp(p.x, -12.4, 12.4); held.z = clamp(p.z, -24, 15); }
+  function take(o, e) { held = { o, x: o.b.position.x, y: 6.4, z: o.b.position.z }; ptr = e.pointerId; o.b.wakeUp(); aim(e); Snd.play('grab'); $('drag').hidden = true; }
+  $('tray').onpointerdown = e => {
+    const el = e.target.closest('.slot'); if (!el || held || !playing()) return; const i = [...$('tray').children].indexOf(el), s = G.slots[i]; if (!s.kind) return; e.preventDefault(); if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    const p = View.ground(e.clientX, e.clientY - 46, 1) || { x: 0 }, o = spawn(s.kind, clamp(p.x, -11, 11), 9, 9); o.slot = i; s.kind = null; s.T = s.t = G.tune.s * Math.pow(.8, lv('supply')); paintSlot(i); take(o, e);
+  };
+  $('stage').onpointerdown = e => {
+    if (held || !playing()) return; const r = View.ray(e.clientX, e.clientY); let best = null, bd = 1e9;
+    for (const o of G.things) { if (o.kind === 'ship') continue; const p = o.b.position, d = r.ray.distanceToPoint(new THREE.Vector3(p.x, p.y, p.z)) - (o.k.float ? 1.6 : 0), lim = o.k.float ? 1.3 : o.k.r || Math.max(...o.k.s) * .42; if (d < lim && d < bd) { bd = d; best = o; } }
+    if (best) return take(best, e);
+    // ここから下はズル
+    if (G.round < 2) return; const near = (x, y, z) => r.ray.distanceToPoint(new THREE.Vector3(x, y, z)), hi = G.homes.findIndex(h => h.hp > 0 && !h.away && near(h.x, 1.4, h.z) < 1.5);
+    const L = View.light.position; if (!G.lightOut && (near(L.x, 3, L.z) < 1.5 || near(L.x, 6.5, L.z) < 1.5)) { if (mayCheat()) { take(grabLight(), e); held.cheat = 1; } return; }
+    if (hi >= 0) { if (mayCheat()) { take(grabHome(hi), e); held.cheat = 1; } return; }
+    const q = View.ground(e.clientX, e.clientY, 1), w = q && G.waves.find(k => Math.abs(k.z - q.z) < 2.6 && k.z < 3 && View.hAt(k, clamp(q.x, -12, 12)) > .5); if (w && mayCheat()) { held = { wave: w, x: q.x, z: q.z, t: 0, cheat: 1 }; ptr = e.pointerId; Snd.play('grab'); }
+  };
+  addEventListener('pointermove', e => { if (held && e.pointerId === ptr) aim(e); });
+  const rel = e => { if (!held || e.pointerId !== ptr) return; if (held.wave) { held = null; return; } const o = held.o, v = o.b.velocity; held = null; if (o.dead) return; drop(o, v.x * .35, v.z * .35); }; addEventListener('pointerup', rel); addEventListener('pointercancel', rel);
+  addEventListener('pointerdown', () => Snd.wake(), true); addEventListener('contextmenu', e => e.preventDefault());
+
+  function sync() {
+    for (const o of G.things) { o.mesh.position.copy(o.b.position); o.mesh.quaternion.copy(o.b.quaternion); if (o.mesh.arms) o.mesh.arms.forEach((a, i) => { a.rotation.z = (i ? -1 : 1) * (.4 + Math.sin(View.t * 9) * .5); }); if (o.jig > 0) { o.jig -= .02; const k = Math.sin(o.jig * 25) * o.jig * .18; o.mesh.scale.set(o.sc * (1 + k), o.sc * (1 - k), o.sc * (1 + k)); } }
+    const h = held && held.o ? held : null; View.hook.visible = View.ring.visible = !!h; if (h) { const p = h.o.b.position, near = G.waves.some(w => w.z < p.z + .5 && w.z + w.v * .42 > p.z - 2 && w.z + w.v * .42 < p.z + 2); View.hook.position.set(p.x, p.y + (h.o.k.r || h.o.k.s[1] / 2) * h.o.sc, p.z); View.ring.position.set(p.x, .9, p.z); View.ring.scale.setScalar(near ? 3.4 + Math.sin(View.t * 25) * .3 : 2.2); View.ring.material.color.set(near ? 0xffd21f : p.z > 6 ? 0x7dff9a : 0xffffff); }
+    View.waves = G.waves;
+  }
+  let last = performance.now(), acc = 0;
+  function loop(now) {
+    requestAnimationFrame(loop); const real = Math.min(.05, (now - last) / 1000); last = now; if (document.hidden || G.fast) return;
+    if (G.slow > 0) { G.slow -= real; acc += real * .25; } else acc += real; let n = 0; while (acc >= 1 / 60 && n++ < 3) { acc -= 1 / 60; step(1 / 60); } if (n > 3) acc = 0;
+    sync(); hud(); View.frame(real);
+  }
+  Object.assign(G, { newRun, step, spawn, drop, takeUp, KINDS, UPS, lv, alive, pick, P, sync });
+  try {
+    if (!window.THREE || !window.CANNON) throw new Error('library'); View.init($('stage')); View.makeIcons(KEYS); world();
+    // タイトルの背景
+    G.homes = []; for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) G.homes.push({ x: (i - 3) * 3.7, z: 8.9 + r * 4.6, hp: 3 }); View.setHomes(G.homes); View.stormTo = .75;
+    [['caisson', -7, 0, -4], ['caisson', -2.6, 0, -4], ['buddha', 3, 1, -5], ['bus', 9, 0, -3.5], ['tetra', -9, 0, -8], ['tetra', -6, 0, -8], ['tetra', -3, 0, -8.4], ['cat', -5, 3.3, -4]].forEach(([k, x, y, z]) => { const o = spawn(k, x, y, z); o.b.sleep(); }); G.waves = [{ z: -16, h: Array.from({ length: N }, (_, i) => 1.6 + 3.4 * Math.exp(-(((i - 15) / 7) ** 2))), v: 0, hit: new Set() }];
+    $('best').textContent = P.best ? `最高記録 台風${P.best}号、お礼 ${P.pts}` : '1回 数分'; $('go').disabled = false; $('go').textContent = 'はじめる';
+    $('go').onclick = () => { $('title').hidden = true; newRun(); $('drag').hidden = P.plays > 0; }; requestAnimationFrame(loop);
+  } catch (e) { console.error(e); $('go').textContent = '表示できませんでした'; }
+}
+</script>
+</body></html>
