@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>3レーン・ダッシュ | 30秒ミニゲーム</title>
+<meta name="description" content="左右タップでレーンを切り替えて障害物をよけるランゲーム。コインで高得点を狙え。">
+<meta property="og:title" content="3レーン・ダッシュ | 30秒ミニゲーム">
+<meta property="og:description" content="左右タップでレーン変更。どこまで走れる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const LX = [100, 200, 300], PY = 500;
+MG.run({
+  no: '007', key: 'lanes', title: '3レーン・ダッシュ',
+  help: '画面の左半分タップで左へ、右半分タップで右へ。<br>赤いブロックをよけて、コインは +3点！<br>（PCは ← → キー）',
+  share: s => `「3レーン・ダッシュ」で ${s} 点！ #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.lane = 1; s.px = 200; s.rows = []; s.spd = 260; s.next = 0.6;
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.spd = Math.min(620, 260 + g.t * 9);
+    s.px += (LX[s.lane] - s.px) * Math.min(1, dt * 18);
+    s.next -= dt;
+    if (s.next <= 0) {
+      s.next = Math.max(0.42, 1.0 - g.t * 0.012);
+      const order = [0, 1, 2].sort(() => Math.random() - 0.5);
+      const blocked = order.slice(0, Math.random() < Math.min(0.6, g.t * 0.02) ? 2 : 1);
+      const free = [0, 1, 2].filter(i => !blocked.includes(i));
+      s.rows.push({ y: -40, blocked, coin: Math.random() < 0.5 ? free[g.ri(0, free.length - 1)] : -1, passed: false, got: false });
+    }
+    const lane = Math.round((s.px - 100) / 100);
+    for (const r of s.rows) {
+      r.y += s.spd * dt;
+      if (!r.passed && r.y > PY + 40) { r.passed = true; g.score++; }
+      if (Math.abs(r.y - PY) < 34) {
+        if (r.blocked.includes(lane)) { g.burst(s.px, PY, '#ff4d6d', 30, 200); g.over(); return; }
+        if (r.coin === lane && !r.got) {
+          r.got = true; g.score += 3;
+          g.beep(990, 0.06);
+          g.burst(LX[lane], r.y, '#ffd24a', 10);
+        }
+      }
+    }
+    s.rows = s.rows.filter(r => r.y < 700);
+  },
+  down(x, y, g) {
+    const s = g.s;
+    s.lane = x < 200 ? Math.max(0, s.lane - 1) : Math.min(2, s.lane + 1);
+    g.beep(420, 0.03, 'square', 0.05);
+  },
+  key(code, isDown, g) {
+    if (!isDown) return;
+    if (code === 'ArrowLeft') this.down(0, 0, g);
+    if (code === 'ArrowRight') this.down(400, 0, g);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#151833'; ctx.fillRect(50, 0, 300, 600);
+    ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 3; ctx.setLineDash([24, 24]);
+    ctx.lineDashOffset = -(g.t * s.spd) % 48;
+    for (const x of [150, 250]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 600); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    for (const r of s.rows) {
+      ctx.fillStyle = '#ff4d6d';
+      for (const b of r.blocked) { g.rr(LX[b] - 40, r.y - 20, 80, 40, 8); ctx.fill(); }
+      if (r.coin >= 0 && !r.got) {
+        ctx.fillStyle = '#ffd24a'; ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(LX[r.coin], r.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      }
+    }
+    if (g.state !== 'over') {
+      ctx.fillStyle = '#4de1ff'; ctx.shadowColor = '#4de1ff'; ctx.shadowBlur = 14;
+      g.rr(s.px - 24, PY - 34, 48, 68, 12); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0e1020'; g.rr(s.px - 16, PY - 22, 32, 16, 4); ctx.fill();
+    }
+  },
+});
+</script>
+</body>
+</html>

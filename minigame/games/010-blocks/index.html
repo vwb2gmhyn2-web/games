@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ブロック・ブレイク | 30秒ミニゲーム</title>
+<meta name="description" content="パドルでボールを打ち返してブロックを壊すシンプルなブロック崩し。スマホでもすぐ遊べる。">
+<meta property="og:title" content="ブロック・ブレイク | 30秒ミニゲーム">
+<meta property="og:description" content="ボールを打ち返して、ブロックを全部こわせ。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const R = 7, PY = 545, PW = 84, TOP = 58;
+const ROWCOL = ['#ff4d6d', '#ff8a3d', '#ffd24a', '#3ddc84', '#4de1ff', '#b48cff'];
+function build(s) {
+  s.bricks = [];
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++)
+    s.bricks.push({ x: 11 + c * 64, y: 90 + r * 28, w: 58, h: 20, hp: r < 2 && s.level > 1 ? 2 : 1, row: r });
+}
+function launch(g) {
+  const s = g.s, sp = 320 + s.level * 30, a = g.rand(-0.5, 0.5);
+  s.bx = s.px; s.by = PY - 40; s.vx = Math.sin(a) * sp; s.vy = -Math.cos(a) * sp;
+}
+MG.run({
+  no: '010', key: 'blocks', title: 'ブロック・ブレイク',
+  help: '指をスライドしてパドルを動かし、ボールを打ち返そう。<br>ブロックを全部こわすと次のステージへ。<br>ボールを落としたら終了！',
+  share: s => `「ブロック・ブレイク」で ${s} 点！ #ブロック崩し #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.px = 200; s.tx = 200; s.level = 1; s.kd = 0;
+    build(s); launch(g);
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.tx = g.clamp(s.tx + s.kd * 460 * dt, PW / 2, 400 - PW / 2);
+    s.px += (s.tx - s.px) * Math.min(1, dt * 25);
+    const steps = Math.max(1, Math.ceil(Math.hypot(s.vx, s.vy) * dt / 4));
+    for (let i = 0; i < steps; i++) {
+      s.bx += s.vx * dt / steps; s.by += s.vy * dt / steps;
+      if (s.bx < R) { s.bx = R; s.vx = Math.abs(s.vx); }
+      if (s.bx > 400 - R) { s.bx = 400 - R; s.vx = -Math.abs(s.vx); }
+      if (s.by < TOP + R) { s.by = TOP + R; s.vy = Math.abs(s.vy); }
+      if (s.vy > 0 && s.by + R >= PY && s.by + R <= PY + 16 && Math.abs(s.bx - s.px) <= PW / 2 + R) {
+        const hx = g.clamp((s.bx - s.px) / (PW / 2), -1, 1), sp = Math.hypot(s.vx, s.vy);
+        s.vx = Math.sin(hx * 1.0) * sp; s.vy = -Math.cos(hx * 1.0) * sp; s.by = PY - R;
+        g.beep(520, 0.04, 'triangle', 0.08);
+      }
+      for (let j = 0; j < s.bricks.length; j++) {
+        const b = s.bricks[j];
+        const cx = g.clamp(s.bx, b.x, b.x + b.w), cy = g.clamp(s.by, b.y, b.y + b.h);
+        const dx = s.bx - cx, dy = s.by - cy;
+        if (dx * dx + dy * dy > R * R) continue;
+        if (Math.abs(dx) > Math.abs(dy)) s.vx = dx > 0 ? Math.abs(s.vx) : -Math.abs(s.vx);
+        else s.vy = dy > 0 ? Math.abs(s.vy) : (dy < 0 ? -Math.abs(s.vy) : -s.vy);
+        b.hp--;
+        if (b.hp <= 0) {
+          s.bricks.splice(j, 1);
+          g.score += 1 + (5 - b.row >= 3 ? 1 : 0);
+          g.burst(b.x + b.w / 2, b.y + b.h / 2, ROWCOL[b.row], 10);
+          g.beep(700 + (5 - b.row) * 60, 0.05);
+        } else g.beep(400, 0.04, 'square', 0.06);
+        if (Math.hypot(s.vx, s.vy) < 640) { s.vx *= 1.006; s.vy *= 1.006; }
+        break;
+      }
+      if (s.by > 620) { g.over(); return; }
+    }
+    if (!s.bricks.length) {
+      s.level++; g.score += 10;
+      g.beep(1200, 0.2, 'triangle');
+      build(s); launch(g);
+    }
+  },
+  down(x, y, g) { g.s.tx = g.clamp(x, PW / 2, 400 - PW / 2); },
+  move(x, y, g) { g.s.tx = g.clamp(x, PW / 2, 400 - PW / 2); },
+  key(code, isDown, g) {
+    if (code === 'ArrowLeft') g.s.kd = isDown ? -1 : (g.s.kd === -1 ? 0 : g.s.kd);
+    if (code === 'ArrowRight') g.s.kd = isDown ? 1 : (g.s.kd === 1 ? 0 : g.s.kd);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    g.text('STAGE ' + s.level, 380, 36, 13, 'rgba(255,255,255,.5)', 'right', 'normal');
+    for (const b of s.bricks) {
+      ctx.fillStyle = ROWCOL[b.row]; ctx.globalAlpha = b.hp > 1 ? 1 : 0.85;
+      g.rr(b.x, b.y, b.w, b.h, 5); ctx.fill();
+      if (b.hp > 1) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#4de1ff'; g.rr(s.px - PW / 2, PY, PW, 12, 6); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(s.bx, s.by, R, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>やさしく着陸 | ロケット着陸ゲーム</title>
+<meta name="description" content="長押しでエンジン噴射！燃料を節約しながらロケットをそっと着陸させよう。">
+<meta property="og:title" content="やさしく着陸 | ロケット着陸ゲーム">
+<meta property="og:description" content="燃料に気をつけて、そっと着陸させろ。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const GROUND = 520, SAFE = 90, THRUST = 430;
+function level(g) {
+  const s = g.s;
+  s.y = 110; s.vy = g.rand(0, s.lv * 20); s.fuel = Math.max(1.2, 2.6 - s.lv * 0.08);
+  s.maxFuel = s.fuel; s.grav = 150 + s.lv * 22; s.hold = false; s.done = 0; s.msg = '';
+}
+MG.run({
+  no: '037', key: 'landing', title: 'やさしく着陸',
+  help: '押している間エンジンが噴射して減速するよ。<br>着地の速さが <b>90</b> 以下なら成功！<br>燃料は限られているので注意。',
+  fmt: v => v + '回',
+  share: s => `「やさしく着陸」で ${s} 連続着陸に成功！ #ミニゲーム`,
+  reset(g) { g.s.lv = 1; level(g); },
+  update(dt, g) {
+    const s = g.s;
+    if (s.done > 0) {
+      s.done -= dt;
+      if (s.done <= 0) { s.lv++; level(g); }
+      return;
+    }
+    const firing = s.hold && s.fuel > 0;
+    if (firing) s.fuel = Math.max(0, s.fuel - dt);
+    s.vy += (s.grav - (firing ? THRUST : 0)) * dt;
+    s.y += s.vy * dt;
+    if (s.y < 70) { s.y = 70; s.vy = Math.max(0, s.vy); }
+    if (s.y >= GROUND) {
+      s.y = GROUND;
+      if (s.vy <= SAFE) {
+        g.score++;
+        s.msg = s.vy < 30 ? 'PERFECT!' : '着陸成功！';
+        s.done = 1.1; g.beep(1000, 0.15, 'triangle');
+        g.burst(200, GROUND, '#3ddc84', 20);
+      } else {
+        s.msg = `速すぎ！ (${Math.round(s.vy)})`;
+        g.burst(200, GROUND - 20, '#ff8a3d', 40, 260);
+        g.over();
+      }
+    }
+  },
+  down(x, y, g) { g.s.hold = true; },
+  up(x, y, g) { g.s.hold = false; },
+  draw(ctx, g) {
+    const s = g.s;
+    g.text('LEVEL ' + s.lv, 30, 80, 14, 'rgba(255,255,255,.5)', 'left', 'normal');
+    ctx.fillStyle = '#1d2140'; g.rr(30, 96, 140, 10, 5); ctx.fill();
+    ctx.fillStyle = s.fuel < 0.5 ? '#ff4d6d' : '#ffd24a'; g.rr(30, 96, 140 * s.fuel / s.maxFuel, 10, 5); ctx.fill();
+    g.text('燃料', 180, 101, 12, 'rgba(255,255,255,.5)', 'left', 'normal');
+    const sp = Math.round(Math.max(0, s.vy));
+    g.text(`速さ ${sp}`, 370, 90, 20, sp <= SAFE ? '#3ddc84' : '#ff4d6d', 'right');
+    ctx.fillStyle = '#2a2d45'; ctx.fillRect(0, GROUND + 30, 400, 70);
+    ctx.fillStyle = '#ffd24a'; ctx.fillRect(150, GROUND + 28, 100, 5);
+    if (!(g.state === 'over')) {
+      const y = s.y;
+      if (s.hold && s.fuel > 0 && s.done <= 0) {
+        ctx.fillStyle = Math.random() < 0.5 ? '#ff8a3d' : '#ffd24a';
+        ctx.beginPath(); ctx.moveTo(190, y + 26); ctx.lineTo(210, y + 26); ctx.lineTo(200, y + 26 + g.rand(20, 40)); ctx.fill();
+      }
+      ctx.fillStyle = '#e9ecff';
+      ctx.beginPath(); ctx.moveTo(200, y - 30); ctx.quadraticCurveTo(222, y - 10, 216, y + 26); ctx.lineTo(184, y + 26); ctx.quadraticCurveTo(178, y - 10, 200, y - 30); ctx.fill();
+      ctx.fillStyle = '#ff4d6d';
+      ctx.beginPath(); ctx.moveTo(184, y + 6); ctx.lineTo(172, y + 30); ctx.lineTo(186, y + 26); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(216, y + 6); ctx.lineTo(228, y + 30); ctx.lineTo(214, y + 26); ctx.fill();
+      ctx.fillStyle = '#4de1ff'; ctx.beginPath(); ctx.arc(200, y - 6, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    if (s.msg) g.text(s.msg, 200, 300, 32, s.done > 0 ? '#3ddc84' : '#ff4d6d');
+    else g.text('長押しで噴射', 200, 580, 14, 'rgba(255,255,255,.35)', 'center', 'normal');
+  },
+});
+</script>
+</body>
+</html>

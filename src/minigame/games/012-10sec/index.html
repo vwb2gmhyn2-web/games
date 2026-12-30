@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>10秒ピッタリチャレンジ | 体内時計テスト</title>
+<meta name="description" content="途中からタイマーが見えなくなる！体内時計だけで10.00秒ピッタリに止められるか挑戦。">
+<meta property="og:title" content="10秒ピッタリチャレンジ | 体内時計テスト">
+<meta property="og:description" content="タイマーが消えても、10秒ピッタリで止められる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const HIDE = 3;
+const rank = d => d < 0.03 ? '神の体内時計' : d < 0.1 ? '精密機械' : d < 0.3 ? 'なかなか正確' : d < 0.8 ? 'まあまあ' : '時間感覚、ゆるめ';
+MG.run({
+  no: '012', key: '10sec', title: '10秒ピッタリチャレンジ',
+  help: 'スタートからちょうど <b>10.00秒</b> だと思ったらタップ！<br>ただしタイマーは 3秒で見えなくなる…',
+  lower: true, hud: false,
+  fmt: v => v.toFixed(2) + '秒ズレ',
+  result: g => `${g.s.stop.toFixed(2)}秒で停止（${rank(g.score)}）`,
+  share: (s, g) => `10秒ピッタリチャレンジ → ${g.s.stop.toFixed(2)}秒で止めた！（${rank(g.score)}）\nあなたは何秒？ #10秒チャレンジ #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.t0 = performance.now(); s.el = 0; s.stopped = false; s.stop = 0; s.wt = 0;
+  },
+  update(dt, g) {
+    const s = g.s;
+    if (s.stopped) {
+      s.wt -= dt;
+      if (s.wt <= 0) g.over();
+      return;
+    }
+    s.el = (performance.now() - s.t0) / 1000;
+    if (s.el > 15) this.down(0, 0, g);
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.stopped) return;
+    s.stop = (performance.now() - s.t0) / 1000;
+    s.el = s.stop; s.stopped = true; s.wt = 1.4;
+    g.score = Math.round(Math.abs(s.stop - 10) * 100) / 100;
+    g.beep(g.score < 0.1 ? 1200 : 600, 0.15, 'triangle');
+    if (g.score < 0.1) g.burst(200, 280, '#ffd24a', 30, 200);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    g.text('目標 10.00 秒', 200, 120, 22, 'rgba(255,255,255,.6)');
+    if (g.state === 'title') { g.text('0.00', 200, 280, 88); return; }
+    if (s.stopped) {
+      g.text(s.stop.toFixed(2), 200, 280, 88, g.score < 0.1 ? '#ffd24a' : '#fff');
+      g.text((s.stop >= 10 ? '+' : '−') + g.score.toFixed(2) + '秒', 200, 360, 28, g.score < 0.3 ? '#3ddc84' : '#ff4d6d');
+    } else if (s.el < HIDE) {
+      g.text(s.el.toFixed(2), 200, 280, 88);
+    } else {
+      ctx.globalAlpha = Math.max(0.15, 1 - (s.el - HIDE) * 2);
+      g.text('?.??', 200, 280, 88, 'rgba(255,255,255,.8)');
+      ctx.globalAlpha = 1;
+    }
+    if (!s.stopped) g.text('どこでもタップで停止', 200, 500, 16, 'rgba(255,255,255,.4)', 'center', 'normal');
+  },
+});
+</script>
+</body>
+</html>

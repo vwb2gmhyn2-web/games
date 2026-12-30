@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>エイムトレーニング | 30秒</title>
+<meta name="description" content="次々に現れては消える的をすばやくタップ。命中率も表示されるエイム練習ゲーム。">
+<meta property="og:title" content="エイムトレーニング | 30秒">
+<meta property="og:description" content="消える前に撃ち抜け。あなたの命中率は？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const acc = s => s.hits + s.miss ? Math.round(s.hits / (s.hits + s.miss) * 100) : 0;
+MG.run({
+  no: '029', key: 'aimtrain', title: 'エイムトレーニング',
+  help: '現れる的を、消える前にタップ！<br>ど真ん中なら2点。<br>空振りすると命中率が下がるよ。制限時間30秒。',
+  share: (s, g) => `「エイムトレーニング」で ${s} 点・命中率 ${acc(g.s)}%！ #エイム練習 #ミニゲーム`,
+  result: g => `命中 ${g.s.hits} ・ 空振り ${g.s.miss} ・ 見逃し ${g.s.lost}<br>命中率 ${acc(g.s)}%`,
+  reset(g) { const s = g.s; s.time = 30; s.tg = []; s.sp = 0.3; s.hits = 0; s.miss = 0; s.lost = 0; s.marks = []; },
+  update(dt, g) {
+    const s = g.s;
+    s.time -= dt;
+    if (s.time <= 0) { s.time = 0; g.over(); return; }
+    s.sp -= dt;
+    if (s.sp <= 0 && s.tg.length < 3) {
+      s.sp = Math.max(0.3, 0.7 - g.t * 0.012);
+      s.tg.push({ x: g.rand(50, 350), y: g.rand(130, 560), t: 0, life: Math.max(0.9, 1.6 - g.t * 0.02), rmax: Math.max(22, 34 - g.t * 0.4) });
+    }
+    for (const t of s.tg) { t.t += dt; if (t.t > t.life) { t.dead = true; s.lost++; } }
+    s.tg = s.tg.filter(t => !t.dead);
+    for (const m of s.marks) m.t += dt;
+    s.marks = s.marks.filter(m => m.t < 0.4);
+  },
+  down(x, y, g) {
+    const s = g.s;
+    for (const t of s.tg) {
+      const r = t.rmax * Math.sin(Math.PI * t.t / t.life), d = Math.hypot(x - t.x, y - t.y);
+      if (d < r + 6) {
+        t.dead = true; s.hits++;
+        const center = d < r * 0.35;
+        g.score += center ? 2 : 1;
+        g.beep(center ? 1200 : 850, 0.05);
+        g.burst(t.x, t.y, center ? '#ffd24a' : '#ff4d6d', center ? 16 : 10);
+        s.tg = s.tg.filter(q => !q.dead);
+        return;
+      }
+    }
+    s.miss++; s.marks.push({ x, y, t: 0 });
+    g.beep(160, 0.04, 'square', 0.05);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 66, 340, 10, 5); ctx.fill();
+    ctx.fillStyle = s.time < 8 ? '#ff4d6d' : '#4de1ff';
+    g.rr(30, 66, Math.max(0, 340 * s.time / 30), 10, 5); ctx.fill();
+    g.text(`命中率 ${acc(s)}%`, 370, 100, 13, 'rgba(255,255,255,.5)', 'right', 'normal');
+    for (const t of s.tg) {
+      const r = t.rmax * Math.sin(Math.PI * t.t / t.life);
+      [[r, '#ff4d6d'], [r * 0.7, '#fff'], [r * 0.35, '#ff4d6d']].forEach(([rr, c]) => {
+        if (rr <= 0) return;
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(t.x, t.y, rr, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
+    for (const m of s.marks) {
+      ctx.globalAlpha = 1 - m.t / 0.4;
+      ctx.beginPath(); ctx.moveTo(m.x - 6, m.y - 6); ctx.lineTo(m.x + 6, m.y + 6); ctx.moveTo(m.x + 6, m.y - 6); ctx.lineTo(m.x - 6, m.y + 6); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  },
+});
+</script>
+</body>
+</html>

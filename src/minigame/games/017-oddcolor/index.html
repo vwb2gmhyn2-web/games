@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ひとつだけ違う色 | 色覚センステスト</title>
+<meta name="description" content="たくさんのタイルの中から、1枚だけ色が違うタイルを見つけるゲーム。だんだん見分けにくくなる！">
+<meta property="og:title" content="ひとつだけ違う色 | 色覚センステスト">
+<meta property="og:description" content="1枚だけ違う色、見つけられる？30秒で何枚いける？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const SZ = 340, GX = 30, GY = 140;
+function gen(g) {
+  const s = g.s;
+  s.n = Math.min(8, 2 + Math.floor(g.score / 3));
+  s.odd = g.ri(0, s.n * s.n - 1);
+  s.h = g.ri(0, 359);
+  s.l = g.ri(40, 60);
+  s.dl = Math.max(3, 24 - g.score * 0.8) * (Math.random() < 0.5 ? 1 : -1);
+}
+MG.run({
+  no: '017', key: 'oddcolor', title: 'ひとつだけ違う色',
+  help: 'タイルの中に、1枚だけ色が違うものがあるよ。<br>見つけてタップ！まちがえると −3秒。<br>制限時間30秒。',
+  fmt: v => v + '枚',
+  share: s => `「ひとつだけ違う色」で ${s} 見つけた！あなたの色彩センスは？ #色覚テスト #ミニゲーム`,
+  result: g => g.score >= 30 ? '判定：デザイナーの目' : g.score >= 20 ? '判定：色に敏感' : '判定：ふつうの目',
+  reset(g) { g.s.time = 30; g.s.flash = 0; gen(g); },
+  update(dt, g) {
+    const s = g.s;
+    s.time -= dt; s.flash = Math.max(0, s.flash - dt * 2);
+    if (s.time <= 0) { s.time = 0; g.over(); }
+  },
+  down(x, y, g) {
+    const s = g.s, cs = SZ / s.n;
+    const cx = Math.floor((x - GX) / cs), cy = Math.floor((y - GY) / cs);
+    if (cx < 0 || cx >= s.n || cy < 0 || cy >= s.n) return;
+    if (cy * s.n + cx === s.odd) {
+      g.score++; g.beep(700 + g.score * 10, 0.06);
+      g.burst(GX + cx * cs + cs / 2, GY + cy * cs + cs / 2, '#fff', 10);
+      gen(g);
+    } else {
+      s.time -= 3; s.flash = 1; g.shake = 8;
+      g.beep(180, 0.15, 'square', 0.12);
+    }
+  },
+  draw(ctx, g) {
+    const s = g.s, cs = SZ / s.n;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 66, 340, 10, 5); ctx.fill();
+    ctx.fillStyle = s.time < 8 ? '#ff4d6d' : '#4de1ff';
+    g.rr(30, 66, Math.max(0, 340 * s.time / 30), 10, 5); ctx.fill();
+    for (let i = 0; i < s.n * s.n; i++) {
+      const x = GX + (i % s.n) * cs, y = GY + Math.floor(i / s.n) * cs;
+      ctx.fillStyle = `hsl(${s.h},65%,${s.l + (i === s.odd ? s.dl : 0)}%)`;
+      g.rr(x + 3, y + 3, cs - 6, cs - 6, Math.min(10, cs / 6)); ctx.fill();
+    }
+    if (s.flash > 0) g.text('−3秒', 200, 530, 26, `rgba(255,77,109,${s.flash})`);
+  },
+});
+</script>
+</body>
+</html>

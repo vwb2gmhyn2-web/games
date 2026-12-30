@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ヘビのびーる | スマホで遊べるヘビゲーム</title>
+<meta name="description" content="エサを食べるたびにのびるヘビを操作。壁や自分の体にぶつからないように。スワイプでもタップでも操作OK。">
+<meta property="og:title" content="ヘビのびーる | スマホで遊べるヘビゲーム">
+<meta property="og:description" content="エサを食べてのびろ。自分にぶつかったら終わり。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const C = 20, COLS = 20, ROWS = 26, OY = 72;
+const KEYD = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+function placeFood(g) {
+  const s = g.s;
+  do { s.food = { x: g.ri(0, COLS - 1), y: g.ri(0, ROWS - 1) }; }
+  while (s.body.some(b => b.x === s.food.x && b.y === s.food.y));
+}
+function turn(s, d) {
+  const last = s.q.length ? s.q[s.q.length - 1] : s.dir;
+  if ((d[0] === -last[0] && d[1] === -last[1]) || (d[0] === last[0] && d[1] === last[1])) return;
+  if (s.q.length < 2) s.q.push(d);
+}
+function tick(g) {
+  const s = g.s;
+  if (s.q.length) s.dir = s.q.shift();
+  const h = s.body[0], nx = h.x + s.dir[0], ny = h.y + s.dir[1];
+  if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || s.body.slice(0, -1).some(b => b.x === nx && b.y === ny)) {
+    g.burst(h.x * C + C / 2, OY + h.y * C + C / 2, '#4de1ff', 30, 200); g.over(); return;
+  }
+  s.body.unshift({ x: nx, y: ny });
+  if (nx === s.food.x && ny === s.food.y) {
+    g.score++; s.int = Math.max(0.07, s.int - 0.003);
+    g.beep(700 + Math.min(g.score, 30) * 15, 0.06);
+    g.burst(nx * C + C / 2, OY + ny * C + C / 2, '#ff4d6d', 12);
+    placeFood(g);
+  } else s.body.pop();
+}
+MG.run({
+  no: '025', key: 'snake', title: 'ヘビのびーる',
+  help: 'スワイプで向きを変えよう（タップでもOK）。<br>エサを食べるとのびる。<br>壁や自分の体にぶつかったら終了！',
+  share: s => `「ヘビのびーる」でエサを ${s} 個たべた！ #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.body = [{ x: 10, y: 15 }, { x: 10, y: 16 }, { x: 10, y: 17 }];
+    s.dir = [0, -1]; s.q = []; s.step = 0; s.int = 0.15; s.dn = false;
+    placeFood(g);
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.step += dt;
+    while (s.step >= s.int) { s.step -= s.int; tick(g); if (g.state !== 'play') return; }
+  },
+  down(x, y, g) { const s = g.s; s.dn = true; s.sx = x; s.sy = y; },
+  up(x, y, g) {
+    const s = g.s;
+    if (!s.dn) return;
+    s.dn = false;
+    const dx = x - s.sx, dy = y - s.sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 20) {
+      turn(s, Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]);
+    } else {
+      const last = s.q.length ? s.q[s.q.length - 1] : s.dir, h = s.body[0];
+      const hx = h.x * C + C / 2, hy = OY + h.y * C + C / 2;
+      if (last[0] !== 0) turn(s, [0, y < hy ? -1 : 1]);
+      else turn(s, [x < hx ? -1 : 1, 0]);
+    }
+  },
+  key(code, isDown, g) { if (isDown && KEYD[code]) turn(g.s, KEYD[code]); },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#151833'; ctx.fillRect(0, OY, COLS * C, ROWS * C);
+    ctx.fillStyle = '#ff4d6d'; ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(s.food.x * C + C / 2, OY + s.food.y * C + C / 2, C / 2 - 3, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    s.body.forEach((b, i) => {
+      ctx.fillStyle = i === 0 ? '#9ff0ff' : '#4de1ff';
+      ctx.globalAlpha = i === 0 ? 1 : Math.max(0.45, 1 - i * 0.02);
+      g.rr(b.x * C + 1, OY + b.y * C + 1, C - 2, C - 2, 5); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  },
+});
+</script>
+</body>
+</html>

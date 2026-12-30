@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>目押しスロット | 7をそろえろ</title>
+<meta name="description" content="タップでリールを1つずつ止めて絵柄をそろえる目押しゲーム。10回転で何点とれる？お金は一切かかりません。">
+<meta property="og:title" content="目押しスロット | 7をそろえろ">
+<meta property="og:description" content="目押しで7をそろえろ。10回転の勝負。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const SYM = [['7', '#ff4d6d'], ['★', '#ffd24a'], ['◆', '#4de1ff'], ['●', '#3ddc84'], ['♥', '#ff6bd6']];
+const RX = [80, 200, 320], RY = 300, SH = 76, SPINS = 10;
+const symAt = i => ((i % 5) + 5) % 5;
+function startSpin(g) {
+  const s = g.s;
+  s.spin++; s.stopped = 0; s.res = ''; s.rt = 0;
+  s.p = s.p.map(() => g.rand(0, 5));
+  s.speed = 7 + s.spin * 0.5;
+}
+MG.run({
+  no: '032', key: 'slot', title: '目押しスロット',
+  help: 'タップするたびに、左のリールから順に止まるよ。<br>3つそろえば20点、7が3つなら50点！<br>2つそろいは5点。全10回転。',
+  fmt: v => v + '点',
+  share: s => `「目押しスロット」10回転で ${s}！目押しの腕前は… #ミニゲーム`,
+  result: g => g.score >= 150 ? '判定：目押しの達人' : g.score >= 70 ? '判定：なかなかの目' : '判定：運まかせ派',
+  reset(g) { const s = g.s; s.p = [0, 2, 4]; s.spin = 0; s.stopped = 3; s.res = ''; s.rt = 0.5; s.speed = 7; },
+  update(dt, g) {
+    const s = g.s;
+    for (let i = s.stopped; i < 3; i++) s.p[i] += s.speed * dt;
+    if (s.stopped === 3) {
+      s.rt -= dt;
+      if (s.rt <= 0) { if (s.spin >= SPINS) g.over(); else startSpin(g); }
+    }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.stopped >= 3) return;
+    s.p[s.stopped] = Math.round(s.p[s.stopped]);
+    s.stopped++;
+    g.beep(500 + s.stopped * 100, 0.05, 'square', 0.06);
+    if (s.stopped === 3) {
+      const r = s.p.map(p => symAt(Math.round(p)));
+      let pts = 0;
+      if (r[0] === r[1] && r[1] === r[2]) { pts = r[0] === 0 ? 50 : 20; s.res = r[0] === 0 ? '777 !!!' : 'そろった！'; g.burst(200, RY, SYM[r[0]][1], 40, 240); g.beep(1300, 0.3, 'triangle'); }
+      else if (r[0] === r[1] || r[1] === r[2] || r[0] === r[2]) { pts = 5; s.res = '2つそろい'; g.beep(900, 0.1); }
+      else { s.res = 'はずれ'; }
+      s.pts = pts; g.score += pts; s.rt = 1.1;
+    }
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    g.text(`${Math.min(s.spin, SPINS)} / ${SPINS} 回転`, 200, 90, 16, 'rgba(255,255,255,.6)', 'center', 'normal');
+    ctx.fillStyle = '#2b3170'; g.rr(20, RY - 130, 360, 260, 24); ctx.fill();
+    RX.forEach((rx, i) => {
+      ctx.save();
+      ctx.fillStyle = '#f4f1e8'; g.rr(rx - 52, RY - 110, 104, 220, 12); ctx.fill(); ctx.clip();
+      const p = s.p[i], base = Math.floor(p);
+      for (let k = base - 2; k <= base + 2; k++) {
+        const [ch, col] = SYM[symAt(k)];
+        g.text(ch, rx, RY + (k - p) * SH, 52, col);
+      }
+      ctx.restore();
+      if (i < s.stopped && s.stopped < 3 || (s.stopped === 3 && s.spin > 0)) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3; g.rr(rx - 52, RY - 110, 104, 220, 12); ctx.stroke(); }
+    });
+    ctx.strokeStyle = 'rgba(255,77,109,.6)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(24, RY); ctx.lineTo(376, RY); ctx.stroke();
+    if (s.stopped === 3 && s.res) {
+      g.text(s.res, 200, 480, 32, s.pts >= 20 ? '#ffd24a' : s.pts ? '#3ddc84' : 'rgba(255,255,255,.5)');
+      if (s.pts) g.text('+' + s.pts, 200, 520, 20, '#ffd24a');
+    } else if (s.stopped < 3) g.text('タップでストップ', 200, 480, 18, 'rgba(255,255,255,.4)', 'center', 'normal');
+  },
+});
+</script>
+</body>
+</html>

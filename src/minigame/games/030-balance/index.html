@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ぼうバランス | 何秒たもてる？</title>
+<meta name="description" content="台車を左右に動かして、たおれそうな棒をバランスよく立たせ続けるゲーム。">
+<meta property="og:title" content="ぼうバランス | 何秒たもてる？">
+<meta property="og:description" content="棒をたおさずに、何秒たもてる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const CY = 500, L = 220, G = 600;
+MG.run({
+  no: '030', key: 'balance', title: 'ぼうバランス',
+  help: '画面の左半分を押すと台車が左へ、右半分で右へ。<br>棒がたおれる方向に台車を動かすのがコツ！<br>（PCは ← → キー）',
+  fmt: v => v.toFixed(1) + '秒',
+  share: s => `「ぼうバランス」で ${s} たもった！ #ミニゲーム`,
+  reset(g) { const s = g.s; s.x = 200; s.v = 0; s.th = g.rand(-0.06, 0.06); s.w = 0; s.u = 0; s.kl = false; s.kr = false; },
+  update(dt, g) {
+    const s = g.s;
+    g.score = g.t;
+    const u = s.kl || s.kr ? (s.kr ? 1 : 0) - (s.kl ? 1 : 0) : s.u;
+    const a = u * 1300 - s.v * 2.2;
+    s.v += a * dt; s.x += s.v * dt;
+    if (s.x < 40) { s.x = 40; s.v = 0; }
+    if (s.x > 360) { s.x = 360; s.v = 0; }
+    const wind = (Math.sin(g.t * 1.3) * 0.6 + Math.sin(g.t * 3.7) * 0.4) * (0.2 + g.t * 0.025);
+    const acc = (G * Math.sin(s.th) - a * Math.cos(s.th)) / L + wind;
+    s.w += acc * dt; s.w *= 0.995; s.th += s.w * dt;
+    if (Math.abs(s.th) > 1.2) { g.burst(s.x + Math.sin(s.th) * L, CY - Math.cos(s.th) * L, '#ffd24a', 24); g.over(); }
+  },
+  down(x, y, g) { g.s.u = x < 200 ? -1 : 1; },
+  move(x, y, g) { if (g.s.u) g.s.u = x < 200 ? -1 : 1; },
+  up(x, y, g) { g.s.u = 0; },
+  key(code, isDown, g) {
+    if (code === 'ArrowLeft') g.s.kl = isDown;
+    if (code === 'ArrowRight') g.s.kr = isDown;
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = s.u < 0 ? 'rgba(77,225,255,.08)' : 'rgba(0,0,0,0)'; ctx.fillRect(0, 60, 200, 540);
+    ctx.fillStyle = s.u > 0 ? 'rgba(77,225,255,.08)' : 'rgba(0,0,0,0)'; ctx.fillRect(200, 60, 200, 540);
+    g.text('◀', 40, 580, 20, 'rgba(255,255,255,.25)'); g.text('▶', 360, 580, 20, 'rgba(255,255,255,.25)');
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(20, CY + 28, 360, 3);
+    const tx = s.x + Math.sin(s.th) * L, ty = CY - Math.cos(s.th) * L;
+    const danger = Math.min(1, Math.abs(s.th) / 1.0);
+    ctx.strokeStyle = `rgb(255,${Math.round(210 - danger * 140)},${Math.round(74 + danger * 30)})`;
+    ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(s.x, CY); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(tx, ty, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4de1ff'; g.rr(s.x - 40, CY - 4, 80, 26, 6); ctx.fill();
+    ctx.fillStyle = '#2b3170';
+    ctx.beginPath(); ctx.arc(s.x - 24, CY + 24, 8, 0, Math.PI * 2); ctx.arc(s.x + 24, CY + 24, 8, 0, Math.PI * 2); ctx.fill();
+  },
+});
+</script>
+</body>
+</html>

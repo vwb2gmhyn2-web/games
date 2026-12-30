@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>リフティング | 何回続けられる？</title>
+<meta name="description" content="落ちてくるボールをタップでけり上げ続けるリフティングゲーム。何回続けられる？">
+<meta property="og:title" content="リフティング | 何回続けられる？">
+<meta property="og:description" content="ボールをタップでけり上げろ。何回いける？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const R = 28;
+MG.run({
+  no: '027', key: 'lifting', title: 'リフティング',
+  help: 'ボールをタップしてけり上げよう。<br>ボールの左をタップすると右へ、右をタップすると左へとぶ。<br>落としたら終了！',
+  fmt: v => v + '回',
+  share: s => `「リフティング」で ${s} 続いた！ #リフティング #ミニゲーム`,
+  reset(g) { const s = g.s; s.x = 200; s.y = 260; s.vx = 0; s.vy = -350; s.rot = 0; s.spin = 0; },
+  update(dt, g) {
+    const s = g.s, grav = Math.min(2200, 1400 + g.score * 15);
+    s.vy += grav * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    s.rot += s.spin * dt;
+    if (s.x < R) { s.x = R; s.vx = Math.abs(s.vx) * 0.8; }
+    if (s.x > 400 - R) { s.x = 400 - R; s.vx = -Math.abs(s.vx) * 0.8; }
+    if (s.y < 60 + R) { s.y = 60 + R; s.vy = Math.abs(s.vy) * 0.5; }
+    if (s.y > 640) g.over();
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (Math.hypot(x - s.x, y - s.y) > R + 34) { g.beep(200, 0.03, 'triangle', 0.04); return; }
+    s.vy = -760;
+    s.vx = g.clamp(s.vx * 0.3 + (s.x - x) * 7, -260, 260);
+    s.spin = (s.x - x) * 0.4;
+    g.score++;
+    g.beep(500 + Math.min(g.score, 40) * 12, 0.05, 'triangle');
+    g.burst(x, y, '#fff', 6, 90);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#152a1f'; ctx.fillRect(0, 560, 400, 40);
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#222';
+    g.poly(0, 0, 5, 10, 10, -Math.PI / 2); ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * 24, Math.sin(a) * 24, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    const shadowK = g.clamp((s.y - 100) / 460, 0.2, 1);
+    ctx.fillStyle = `rgba(0,0,0,${0.35 * shadowK})`;
+    ctx.beginPath(); ctx.ellipse(s.x, 566, R * shadowK, 6 * shadowK, 0, 0, Math.PI * 2); ctx.fill();
+  },
+});
+</script>
+</body>
+</html>

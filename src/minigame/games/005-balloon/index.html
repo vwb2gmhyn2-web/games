@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ふうせんチキンレース | 30秒ミニゲーム</title>
+<meta name="description" content="長押しでふうせんをふくらませて、割れる前に離せば得点。どこまで攻める？チキンレースゲーム。">
+<meta property="og:title" content="ふうせんチキンレース | 30秒ミニゲーム">
+<meta property="og:description" content="割れる直前まで、ふくらませろ。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const CX = 200, CY = 300, N = 5;
+const HUE = ['#ff6b8b', '#4de1ff', '#ffd24a', '#3ddc84', '#b48cff'];
+function newBalloon(g) {
+  const s = g.s;
+  s.size = 0; s.limit = g.rand(30, 100); s.hold = false; s.popped = false; s.banked = false; s.wait = 0;
+}
+MG.run({
+  no: '005', key: 'balloon', title: 'ふうせんチキンレース',
+  help: '長押しでふうせんがふくらむ。指を離すと大きさが得点に。<br>でも割れたら0点！ふうせんは全部で5個。',
+  fmt: v => v + '点',
+  share: s => `「ふうせんチキンレース」で ${s}！ギリギリを攻めた結果… #ミニゲーム`,
+  result: g => g.score >= 350 ? '判定：度胸の塊' : g.score >= 220 ? '判定：攻めの姿勢◎' : '判定：慎重派',
+  reset(g) { g.s.n = 1; g.s.msg = ''; g.s.mt = 0; newBalloon(g); },
+  update(dt, g) {
+    const s = g.s;
+    s.mt -= dt;
+    if (s.wait > 0) {
+      s.wait -= dt;
+      if (s.wait <= 0) {
+        if (s.n >= N) { g.over(); return; }
+        s.n++; newBalloon(g);
+      }
+      return;
+    }
+    if (s.hold) {
+      s.size += (14 + s.size * 0.35) * dt;
+      if (s.size >= s.limit) {
+        s.popped = true; s.hold = false;
+        g.burst(CX, CY, HUE[s.n - 1], 40, 260);
+        g.beep(120, 0.3, 'sawtooth', 0.2);
+        g.shake = 12;
+        s.msg = 'パーン！ 0点'; s.mt = 1.3; s.wait = 1.3;
+      }
+    }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.wait > 0 || s.popped) return;
+    s.hold = true;
+    g.beep(330, 0.05, 'triangle', 0.08);
+  },
+  up(x, y, g) {
+    const s = g.s;
+    if (!s.hold) return;
+    s.hold = false;
+    if (s.size < 1) return;
+    const p = Math.floor(s.size);
+    g.score += p;
+    s.banked = true; s.wait = 1.1;
+    s.msg = `+${p}点`; s.mt = 1.1;
+    g.beep(700, 0.12, 'triangle');
+    g.burst(CX, CY, '#ffd24a', 16);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    g.text(`ふうせん ${s.n} / ${N}`, 200, 76, 16, 'rgba(255,255,255,.6)', 'center', 'normal');
+    if (!s.popped) {
+      const r = 24 + s.size * 1.6;
+      let x = CX, y = CY;
+      if (s.banked) y -= (1.1 - s.wait) * 420;
+      if (s.hold && s.limit - s.size < 10) { x += g.rand(-2.5, 2.5); y += g.rand(-2.5, 2.5); }
+      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, y + r); ctx.quadraticCurveTo(x + 12, y + r + 50, x, y + r + 100); ctx.stroke();
+      ctx.fillStyle = HUE[s.n - 1];
+      ctx.beginPath(); ctx.moveTo(x - 7, y + r + 8); ctx.lineTo(x + 7, y + r + 8); ctx.lineTo(x, y + r - 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y, r * 0.9, r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.4, r * 0.15, r * 0.25, -0.5, 0, Math.PI * 2); ctx.fill();
+      g.text(Math.floor(s.size), x, y, 28 + s.size * 0.25, 'rgba(0,0,0,.55)');
+    }
+    if (s.mt > 0) {
+      ctx.globalAlpha = Math.min(1, s.mt * 2);
+      g.text(s.msg, 200, 150, 34, s.popped ? '#ff4d6d' : '#ffd24a');
+      ctx.globalAlpha = 1;
+    }
+    g.text('おしっぱなしでふくらむ・はなすと得点', 200, 560, 15, 'rgba(255,255,255,.4)', 'center', 'normal');
+  },
+});
+</script>
+</body>
+</html>

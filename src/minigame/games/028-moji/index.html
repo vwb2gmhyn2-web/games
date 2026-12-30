@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ちがう文字さがし | 30秒脳トレ</title>
+<meta name="description" content="「ぬ」の中にまぎれた「め」を探せ！似ている文字の中から1つだけ違う文字を見つける30秒ゲーム。">
+<meta property="og:title" content="ちがう文字さがし | 30秒脳トレ">
+<meta property="og:description" content="ぬぬぬぬめぬぬ…ちがう文字、見つけられる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const PAIRS = [['ぬ', 'め'], ['ね', 'れ'], ['わ', 'ね'], ['シ', 'ツ'], ['ソ', 'ン'], ['は', 'ほ'], ['る', 'ろ'], ['大', '犬'],
+  ['未', '末'], ['土', '士'], ['人', '入'], ['ク', 'ケ'], ['ウ', 'ワ'], ['さ', 'ち'], ['い', 'り'], ['問', '間'], ['持', '待'], ['貝', '見']];
+const SZ = 340, GX = 30, GY = 140;
+function gen(g) {
+  const s = g.s;
+  s.n = Math.min(8, 4 + Math.floor(g.score / 4));
+  const p = PAIRS[g.ri(0, PAIRS.length - 1)], flip = Math.random() < 0.5;
+  s.base = flip ? p[1] : p[0]; s.oddc = flip ? p[0] : p[1];
+  s.odd = g.ri(0, s.n * s.n - 1);
+}
+MG.run({
+  no: '028', key: 'moji', title: 'ちがう文字さがし',
+  help: 'ならんだ文字の中に、1つだけちがう文字があるよ。<br>見つけてタップ！まちがえると −3秒。<br>制限時間30秒。',
+  fmt: v => v + '個',
+  share: s => `「ちがう文字さがし」で ${s} 見つけた！ぬとめ、見分けられる？ #脳トレ #ミニゲーム`,
+  result: g => g.score >= 20 ? '判定：校正のプロ' : g.score >= 12 ? '判定：目がいい！' : '判定：文字がゲシュタルト崩壊中',
+  reset(g) { g.s.time = 30; g.s.flash = 0; gen(g); },
+  update(dt, g) {
+    const s = g.s;
+    s.time -= dt; s.flash = Math.max(0, s.flash - dt * 2);
+    if (s.time <= 0) { s.time = 0; g.over(); }
+  },
+  down(x, y, g) {
+    const s = g.s, cs = SZ / s.n;
+    const cx = Math.floor((x - GX) / cs), cy = Math.floor((y - GY) / cs);
+    if (cx < 0 || cx >= s.n || cy < 0 || cy >= s.n) return;
+    if (cy * s.n + cx === s.odd) {
+      g.score++; g.beep(800, 0.06);
+      g.burst(GX + cx * cs + cs / 2, GY + cy * cs + cs / 2, '#ffd24a', 12);
+      gen(g);
+    } else { s.time -= 3; s.flash = 1; g.shake = 8; g.beep(180, 0.15, 'square', 0.12); }
+  },
+  draw(ctx, g) {
+    const s = g.s, cs = SZ / s.n;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 66, 340, 10, 5); ctx.fill();
+    ctx.fillStyle = s.time < 8 ? '#ff4d6d' : '#4de1ff';
+    g.rr(30, 66, Math.max(0, 340 * s.time / 30), 10, 5); ctx.fill();
+    ctx.fillStyle = '#f4f1e8'; g.rr(GX - 6, GY - 6, SZ + 12, SZ + 12, 14); ctx.fill();
+    for (let i = 0; i < s.n * s.n; i++) {
+      const x = GX + (i % s.n) * cs + cs / 2, y = GY + Math.floor(i / s.n) * cs + cs / 2;
+      g.text(i === s.odd ? s.oddc : s.base, x, y + 1, cs * 0.66, '#222', 'center', 'normal');
+    }
+    if (s.flash > 0) g.text('−3秒', 200, 530, 26, `rgba(255,77,109,${s.flash})`);
+  },
+});
+</script>
+</body>
+</html>

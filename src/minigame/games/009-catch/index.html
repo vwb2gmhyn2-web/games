@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>スター・キャッチ | 30秒ミニゲーム</title>
+<meta name="description" content="降ってくる星をカゴでキャッチ！爆弾には触れるな。指でスライドするだけのかんたんゲーム。">
+<meta property="og:title" content="スター・キャッチ | 30秒ミニゲーム">
+<meta property="og:description" content="星をキャッチ、爆弾はスルー。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const BY = 540;
+MG.run({
+  no: '009', key: 'catch', title: 'スター・キャッチ',
+  help: '指をスライドしてカゴを動かそう。<br>★は1点、大きい★は3点。<br>💣をキャッチしたら即終了、★を3回落としても終了！',
+  share: s => `「スター・キャッチ」で ${s} 点！ #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.x = 200; s.tx = 200; s.items = []; s.sp = 0.5; s.life = 3; s.kd = 0;
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.tx = g.clamp(s.tx + s.kd * 420 * dt, 50, 350);
+    s.x += (s.tx - s.x) * Math.min(1, dt * 20);
+    s.sp -= dt;
+    if (s.sp <= 0) {
+      s.sp = Math.max(0.28, 0.8 - g.t * 0.012);
+      const r = Math.random();
+      const type = r < Math.min(0.3, 0.1 + g.t * 0.006) ? 'bomb' : r < 0.42 ? 'gold' : 'star';
+      s.items.push({ x: g.rand(30, 370), y: -20, v: g.rand(160, 220) + g.t * 5, type, rot: 0 });
+    }
+    for (const it of s.items) {
+      it.y += it.v * dt; it.rot += dt * 3;
+      if (!it.done && it.y > BY - 20 && it.y < BY + 15 && Math.abs(it.x - s.x) < 50) {
+        it.done = true;
+        if (it.type === 'bomb') { g.burst(it.x, it.y, '#ff4d6d', 34, 220); g.over(); return; }
+        g.score += it.type === 'gold' ? 3 : 1;
+        g.beep(it.type === 'gold' ? 1200 : 800, 0.06);
+        g.burst(it.x, it.y, it.type === 'gold' ? '#ffb020' : '#ffd24a', 10);
+      }
+      if (!it.done && it.y > 620) {
+        it.done = true;
+        if (it.type !== 'bomb') {
+          s.life--; g.shake = 6;
+          g.beep(220, 0.12, 'triangle', 0.1);
+          if (s.life <= 0) { g.over(); return; }
+        }
+      }
+    }
+    s.items = s.items.filter(it => !it.done);
+  },
+  down(x, y, g) { g.s.tx = g.clamp(x, 50, 350); },
+  move(x, y, g) { g.s.tx = g.clamp(x, 50, 350); },
+  key(code, isDown, g) {
+    if (code === 'ArrowLeft') g.s.kd = isDown ? -1 : (g.s.kd === -1 ? 0 : g.s.kd);
+    if (code === 'ArrowRight') g.s.kd = isDown ? 1 : (g.s.kd === 1 ? 0 : g.s.kd);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    for (let i = 0; i < 3; i++) g.text('♥', 370 - i * 24, 36, 20, i < s.life ? '#ff4d6d' : 'rgba(255,255,255,.15)');
+    for (const it of s.items) {
+      if (it.type === 'bomb') {
+        ctx.fillStyle = '#2a2d45'; ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(it.x, it.y, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = Math.sin(g.t * 30) > 0 ? '#ffd24a' : '#ff4d6d';
+        ctx.beginPath(); ctx.arc(it.x + 9, it.y - 15, 4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const gold = it.type === 'gold';
+        ctx.fillStyle = gold ? '#ffb020' : '#ffd24a';
+        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = gold ? 18 : 10;
+        g.poly(it.x, it.y, 5, gold ? 18 : 12, gold ? 8 : 5, it.rot); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+    ctx.fillStyle = '#4de1ff';
+    ctx.beginPath();
+    ctx.moveTo(s.x - 50, BY - 14); ctx.lineTo(s.x + 50, BY - 14);
+    ctx.lineTo(s.x + 38, BY + 18); ctx.lineTo(s.x - 38, BY + 18);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(14,16,32,.35)'; ctx.fillRect(s.x - 44, BY - 4, 88, 4);
+  },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ナンバーラッシュ | 30秒脳トレ</title>
+<meta name="description" content="1から順番に数字をタップ！30秒で何個押せるかを競う脳トレゲーム。">
+<meta property="og:title" content="ナンバーラッシュ | 30秒脳トレ">
+<meta property="og:description" content="1から順番にタップ。30秒で何個いける？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const GX = 40, GY = 150, CS = 80;
+MG.run({
+  no: '008', key: 'numbers', title: 'ナンバーラッシュ',
+  help: '1, 2, 3…と小さい順に数字をタップ。<br>押した場所には新しい数字が出てくるよ。<br>まちがえると −2秒。制限時間30秒。',
+  fmt: v => v + '個',
+  share: s => `「ナンバーラッシュ」30秒で ${s} タップ！ #脳トレ #ミニゲーム`,
+  result: g => g.score >= 45 ? '判定：視野が広すぎる' : g.score >= 30 ? '判定：かなり速い！' : '判定：もう一回いける',
+  reset(g) {
+    const s = g.s;
+    s.time = 30; s.next = 1; s.flash = 0; s.wrong = -1;
+    const nums = Array.from({ length: 16 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+    s.cells = nums.map(n => ({ n, pop: 0 }));
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.time -= dt;
+    s.flash = Math.max(0, s.flash - dt * 3);
+    for (const c of s.cells) c.pop = Math.max(0, c.pop - dt * 4);
+    if (s.time <= 0) { s.time = 0; g.over(); }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    const cx = Math.floor((x - GX) / CS), cy = Math.floor((y - GY) / CS);
+    if (cx < 0 || cx > 3 || cy < 0 || cy > 3) return;
+    const c = s.cells[cy * 4 + cx];
+    if (c.n === s.next) {
+      g.score++; s.next++; c.n += 16; c.pop = 1;
+      g.beep(500 + (g.score % 16) * 40, 0.05);
+      g.burst(GX + cx * CS + CS / 2, GY + cy * CS + CS / 2, '#4de1ff', 8, 100);
+    } else {
+      s.time -= 2; s.flash = 1; s.wrong = cy * 4 + cx; g.shake = 6;
+      g.beep(160, 0.15, 'square', 0.1);
+    }
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 66, 340, 10, 5); ctx.fill();
+    ctx.fillStyle = s.time < 8 ? '#ff4d6d' : '#4de1ff';
+    g.rr(30, 66, Math.max(0, 340 * s.time / 30), 10, 5); ctx.fill();
+    g.text('つぎ：' + s.next, 200, 112, 26, '#ffd24a');
+    s.cells.forEach((c, i) => {
+      const x = GX + (i % 4) * CS, y = GY + Math.floor(i / 4) * CS;
+      const bad = i === s.wrong && s.flash > 0;
+      ctx.fillStyle = bad ? '#7a2236' : c.pop > 0 ? '#2b5f7a' : '#1d2140';
+      g.rr(x + 4, y + 4, CS - 8, CS - 8, 12); ctx.fill();
+      g.text(c.n, x + CS / 2, y + CS / 2 + 1, 28 + c.pop * 8);
+    });
+    if (s.flash > 0) g.text('−2秒', 200, 520, 26, `rgba(255,77,109,${s.flash})`);
+  },
+});
+</script>
+</body>
+</html>

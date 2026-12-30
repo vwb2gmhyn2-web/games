@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>10秒連打チャレンジ | 何回タップできる？</title>
+<meta name="description" content="10秒間でどれだけ連打できるか測定。1秒あたりの連打速度も表示。">
+<meta property="og:title" content="10秒連打チャレンジ | 何回タップできる？">
+<meta property="og:description" content="10秒で何回タップできる？指の速さを測定。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const LIMIT = 10;
+const rank = n => n >= 120 ? '指が残像' : n >= 90 ? '名人級' : n >= 65 ? 'かなり速い' : n >= 45 ? 'ふつう' : 'おっとり';
+MG.run({
+  no: '013', key: 'renda', title: '10秒連打チャレンジ',
+  help: '最初のタップでスタート。<br>10秒間、とにかく連打！<br>（2本指で交互に押すのもアリ）',
+  hud: false,
+  fmt: v => v + '回',
+  result: g => `秒速 ${(g.score / LIMIT).toFixed(1)} 回（${rank(g.score)}）`,
+  share: (s, g) => `10秒連打チャレンジ：${s}（秒速${(g.score / LIMIT).toFixed(1)}回・${rank(g.score)}） #連打 #ミニゲーム`,
+  reset(g) { const s = g.s; s.started = false; s.left = LIMIT; s.pop = 0; s.ripples = []; },
+  update(dt, g) {
+    const s = g.s;
+    s.pop = Math.max(0, s.pop - dt * 8);
+    for (const r of s.ripples) r.t += dt;
+    s.ripples = s.ripples.filter(r => r.t < 0.4);
+    if (!s.started) return;
+    s.left -= dt;
+    if (s.left <= 0) { s.left = 0; g.over(); }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    s.started = true;
+    g.score++; s.pop = 1;
+    s.ripples.push({ x, y, t: 0 });
+    g.beep(300 + Math.min(g.score, 150) * 5, 0.03, 'square', 0.05);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 66, 340, 10, 5); ctx.fill();
+    ctx.fillStyle = s.left < 3 ? '#ff4d6d' : '#4de1ff';
+    g.rr(30, 66, 340 * s.left / LIMIT, 10, 5); ctx.fill();
+    g.text(s.left.toFixed(2) + '秒', 200, 110, 20, 'rgba(255,255,255,.7)');
+    for (const r of s.ripples) {
+      ctx.strokeStyle = `rgba(77,225,255,${1 - r.t / 0.4})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 10 + r.t * 150, 0, Math.PI * 2); ctx.stroke();
+    }
+    g.text(g.score, 200, 300, 110 + s.pop * 20, s.pop > 0.5 ? '#ffd24a' : '#fff');
+    g.text(s.started ? '連打！連打！' : 'タップでスタート', 200, 420, 22, 'rgba(255,255,255,.5)');
+  },
+});
+</script>
+</body>
+</html>

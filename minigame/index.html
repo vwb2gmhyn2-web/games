@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>毎日ミニゲーム 41本入り</title>
+<meta name="description" content="スマホでもPCでも、インストール不要ですぐ遊べるミニゲーム集。">
+<meta property="og:title" content="毎日ミニゲーム">
+<meta property="og:description" content="インストール不要、30秒であそべるミニゲーム集。">
+<meta name="twitter:card" content="summary">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0e1020;color:#fff;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif}
+  main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+  h1{margin:0 0 4px;font-size:26px}
+  .lead{margin:0 0 24px;opacity:.7}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+  .card{display:block;background:#181b33;border-radius:14px;padding:16px;color:inherit;text-decoration:none;transition:transform .1s}
+  .card:hover{transform:translateY(-2px)}
+  .no{font-size:12px;opacity:.5}
+  .card h2{margin:4px 0 6px;font-size:18px}
+  .card p{margin:0;font-size:14px;opacity:.75;line-height:1.6}
+  .ad{min-height:100px;margin:24px 0;display:flex;align-items:center;justify-content:center;color:#555;font-size:12px;border:1px dashed #333}
+  footer{text-align:center;font-size:13px;opacity:.6}
+  footer a{color:#9fb3ff}
+</style>
+<meta property="og:type" content="website">
+<meta property="og:title" content="毎日ミニゲーム 41本入り">
+<meta property="og:description" content="スマホで30秒あそべるミニゲーム41本入り。">
+<meta property="og:url" content="https://vwb2gmhyn2-web.github.io/games/minigame/">
+<meta property="og:image" content="https://vwb2gmhyn2-web.github.io/games/thumbs/minigame.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="スマホで30秒あそべるミニゲーム41本入り。">
+</head>
+<body>
+<main>
+  <h1>毎日ミニゲーム</h1>
+  <p class="lead">インストール不要。スマホで30秒あそべるミニゲーム41本入り。</p>
+
+  <div class="grid" id="list"></div>
+</main>
+<script>
+  // 新しいゲームを追加したら、ここに1行足すだけ（新しい順に表示）
+  const GAMES = [
+    { no: '001', path: 'games/001-orbit/', title: 'オービット・ターン', desc: 'タップで回転を反転。★を集めて赤いトゲを避けよう。' },
+    { no: '002', path: 'games/002-stop/', title: 'ピタッとストップ', desc: '動くバーを緑のゾーンでピタッと止めろ。ど真ん中ならPERFECT！' },
+    { no: '003', path: 'games/003-stroop/', title: 'いろ・ことばテスト', desc: '答えるのは文字の色？言葉？脳がだまされる30秒脳トレ。' },
+    { no: '004', path: 'games/004-reflex/', title: '反射神経テスト', desc: '緑になった瞬間にタップ。あなたの反応速度は何ms？' },
+    { no: '005', path: 'games/005-balloon/', title: 'ふうせんチキンレース', desc: '長押しでふくらませて、割れる前に離せ。どこまで攻める？' },
+    { no: '006', path: 'games/006-dodge/', title: 'よけろ！', desc: '四方八方から飛んでくる弾をよけ続けろ。何秒生き残れる？' },
+    { no: '007', path: 'games/007-lanes/', title: '3レーン・ダッシュ', desc: '左右タップでレーン変更。障害物をよけてコインを集めろ。' },
+    { no: '008', path: 'games/008-numbers/', title: 'ナンバーラッシュ', desc: '1から順番にタップ。30秒で何個いける？' },
+    { no: '009', path: 'games/009-catch/', title: 'スター・キャッチ', desc: '降ってくる星をキャッチ。爆弾には触れるな！' },
+    { no: '010', path: 'games/010-blocks/', title: 'ブロック・ブレイク', desc: 'ボールを打ち返してブロックを全部こわせ。' },
+    { no: '011', path: 'games/011-memory/', title: 'おぼえてタップ', desc: '光った順番を何個までおぼえられる？記憶力テスト。' },
+    { no: '012', path: 'games/012-10sec/', title: '10秒ピッタリチャレンジ', desc: 'タイマーが消えても、10.00秒ピッタリで止められる？' },
+    { no: '013', path: 'games/013-renda/', title: '10秒連打チャレンジ', desc: '10秒で何回タップできる？指の速さを測定。' },
+    { no: '014', path: 'games/014-wallkick/', title: 'かべキック', desc: 'タップで壁から壁へ。迫るトゲをかわし続けろ。' },
+    { no: '015', path: 'games/015-math/', title: '瞬算○×', desc: 'その計算式、合ってる？30秒の計算脳トレ。' },
+    { no: '016', path: 'games/016-pairs/', title: 'ペアめくり', desc: '8ペア全部そろえるまで何秒？神経を使うカードめくり。' },
+    { no: '017', path: 'games/017-oddcolor/', title: 'ひとつだけ違う色', desc: '1枚だけ違う色のタイルを探せ。だんだん見分けにくくなる。' },
+    { no: '018', path: 'games/018-jumprun/', title: 'ぴょんぴょんラン', desc: 'タップでジャンプ。障害物を飛び越えて走り続けろ。' },
+    { no: '019', path: 'games/019-shooter/', title: 'スター・ブラスター', desc: 'スライドするだけの自動連射シューティング。' },
+    { no: '020', path: 'games/020-poptap/', title: 'ポップ・タップ', desc: '飛び出したらすぐタップ。爆弾には注意！' },
+    { no: '021', path: 'games/021-aim/', title: 'ねらいうち', desc: '首をふる砲台で、動く的をワンタップで撃ち抜け。' },
+    { no: '022', path: 'games/022-swipe/', title: 'スワイプ・アロー', desc: '青は同じ向き、赤は逆向き。指が迷う30秒。' },
+    { no: '023', path: 'games/023-more/', title: 'どっちが多い？', desc: '数えたら間に合わない。直感で多いほうを選べ。' },
+    { no: '024', path: 'games/024-gap/', title: 'すきまくぐり', desc: '迫る壁のすきまを、ギリギリでくぐり抜けろ。' },
+    { no: '025', path: 'games/025-snake/', title: 'ヘビのびーる', desc: 'エサを食べてのびるヘビ。自分にぶつかったら終わり。' },
+    { no: '026', path: 'games/026-gravity/', title: 'グラビティ・フリップ', desc: 'タップで重力反転。床と天井を行き来してかわせ。' },
+    { no: '027', path: 'games/027-lifting/', title: 'リフティング', desc: 'ボールをタップでけり上げ続けろ。何回いける？' },
+    { no: '028', path: 'games/028-moji/', title: 'ちがう文字さがし', desc: 'ぬぬぬめぬぬ…1つだけちがう文字を見つけろ。' },
+    { no: '029', path: 'games/029-aimtrain/', title: 'エイムトレーニング', desc: '消える前に的を撃ち抜け。あなたの命中率は？' },
+    { no: '030', path: 'games/030-balance/', title: 'ぼうバランス', desc: '台車を動かして、棒をたおさずに立たせ続けろ。' },
+    { no: '031', path: 'games/031-flash/', title: 'しゅんかん記憶', desc: '一瞬だけ見える点、いくつあった？' },
+    { no: '032', path: 'games/032-slot/', title: '目押しスロット', desc: '目押しで7をそろえろ。10回転の勝負。' },
+    { no: '033', path: 'games/033-chain/', title: 'チェイン・ボム', desc: 'チャンスは1タップ。連鎖で玉をまきこめ。' },
+    { no: '034', path: 'games/034-hitofude/', title: 'ひとふでがき', desc: '全部のマスを一筆でなぞれ。60秒で何問とける？' },
+    { no: '035', path: 'games/035-make10/', title: '10メイカー', desc: '足して10になるペアを探せ。30秒で何組？' },
+    { no: '036', path: 'games/036-janken/', title: '後出しじゃんけん', desc: '「負けろ」と言われると、なぜか勝ってしまう…' },
+    { no: '037', path: 'games/037-landing/', title: 'やさしく着陸', desc: '燃料に気をつけて、ロケットをそっと着陸させろ。' },
+    { no: '038', path: 'games/038-size/', title: 'サイズぴったり', desc: '枠とぴったり同じ大きさで止められる？目分量テスト。' },
+    { no: '039', path: 'games/039-pingpong/', title: 'ピンポン対決', desc: 'CPUに3点取られる前に、何点取れる？' },
+    { no: '040', path: 'games/040-colorwheel/', title: 'カラーホイール', desc: 'ホイールを回して、同じ色でボールをキャッチ。' },
+    { no: '041', path: 'games/041-golf/', title: 'ミニゴルフ9', desc: '引っぱって打つだけ。9ホール何打でまわれる？' },
+  ];
+  document.getElementById('list').innerHTML = GAMES.slice().reverse().map(g =>
+    `<a class="card" href="${g.path}"><div class="no">No.${g.no}</div><h2>${g.title}</h2><p>${g.desc}</p></a>`
+  ).join('');
+</script>
+<script>(()=>{const u=location.origin+location.pathname;addEventListener('click',e=>{const a=e.target.closest?.('#tweet');if(a&&a.href.includes('/intent/post')&&!a.href.includes('&url='))a.href+='&url='+encodeURIComponent(u);const c=e.target.closest?.('#copy');if(c&&c.dataset.t&&!c.dataset.t.includes(u))c.dataset.t+='\n'+u},true)})()</script></body>
+</html>

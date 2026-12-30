@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>スター・ブラスター | 30秒シューティング</title>
+<meta name="description" content="指でスライドするだけの自動連射シューティング。迫ってくる敵を撃ち落とせ。">
+<meta property="og:title" content="スター・ブラスター | 30秒シューティング">
+<meta property="og:description" content="スライドするだけのお手軽シューティング。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const PY = 530;
+const ECOL = ['#3ddc84', '#ffd24a', '#ff4d6d'];
+MG.run({
+  no: '019', key: 'shooter', title: 'スター・ブラスター',
+  help: '指をスライドして自機を動かそう。弾は自動で出るよ。<br>敵にぶつかるか、敵を3体逃がすと終了！',
+  share: s => `「スター・ブラスター」で ${s} 点！ #シューティング #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.x = 200; s.tx = 200; s.bul = []; s.en = []; s.fire = 0; s.sp = 1; s.life = 3; s.kd = 0;
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.tx = g.clamp(s.tx + s.kd * 420 * dt, 20, 380);
+    s.x += (s.tx - s.x) * Math.min(1, dt * 18);
+    s.fire -= dt;
+    if (s.fire <= 0) { s.fire = 0.16; s.bul.push({ x: s.x, y: PY - 20 }); }
+    for (const b of s.bul) b.y -= 620 * dt;
+    s.sp -= dt;
+    if (s.sp <= 0) {
+      s.sp = Math.max(0.3, 1.0 - g.t * 0.015);
+      const hp = Math.random() < Math.min(0.4, g.t * 0.01) ? 3 : Math.random() < 0.4 ? 2 : 1;
+      const zig = Math.random() < 0.4 ? g.rand(30, 70) : 0;
+      s.en.push({ bx: g.rand(20 + zig, 380 - zig), x: 0, y: -30, hp, max: hp, r: 12 + hp * 4,
+        v: g.rand(70, 120) + g.t * 2.5, ph: g.rand(0, 6.28), zig });
+    }
+    for (const e of s.en) {
+      e.ph += dt * 2; e.y += e.v * dt; e.x = e.bx + Math.sin(e.ph) * e.zig;
+      for (const b of s.bul) {
+        if (b.dead || e.dead) continue;
+        if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + 4) {
+          b.dead = true; e.hp--;
+          if (e.hp <= 0) {
+            e.dead = true; g.score += e.max;
+            g.burst(e.x, e.y, ECOL[e.max - 1], 14);
+            g.beep(600 + e.max * 150, 0.05);
+          } else g.beep(300, 0.03, 'square', 0.05);
+        }
+      }
+      if (!e.dead && Math.hypot(e.x - s.x, e.y - PY) < e.r + 14) {
+        g.burst(s.x, PY, '#4de1ff', 30, 200); g.over(); return;
+      }
+      if (!e.dead && e.y > 620) {
+        e.dead = true; s.life--; g.shake = 8;
+        g.beep(200, 0.15, 'triangle', 0.1);
+        if (s.life <= 0) { g.over(); return; }
+      }
+    }
+    s.bul = s.bul.filter(b => !b.dead && b.y > -10);
+    s.en = s.en.filter(e => !e.dead);
+  },
+  down(x, y, g) { g.s.tx = g.clamp(x, 20, 380); },
+  move(x, y, g) { g.s.tx = g.clamp(x, 20, 380); },
+  key(code, isDown, g) {
+    if (code === 'ArrowLeft') g.s.kd = isDown ? -1 : (g.s.kd === -1 ? 0 : g.s.kd);
+    if (code === 'ArrowRight') g.s.kd = isDown ? 1 : (g.s.kd === 1 ? 0 : g.s.kd);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    for (let i = 0; i < 40; i++) { const y = (i * 97 + g.t * (40 + (i % 3) * 30)) % 600; ctx.fillRect((i * 151) % 400, y, 2, 2); }
+    for (let i = 0; i < 3; i++) g.text('♥', 370 - i * 24, 36, 20, i < s.life ? '#ff4d6d' : 'rgba(255,255,255,.15)');
+    ctx.fillStyle = '#fff';
+    for (const b of s.bul) ctx.fillRect(b.x - 2, b.y - 8, 4, 12);
+    for (const e of s.en) {
+      ctx.fillStyle = ECOL[e.max - 1]; ctx.globalAlpha = 0.5 + 0.5 * e.hp / e.max;
+      g.poly(e.x, e.y, 6, e.r, e.r * 0.7, g.t * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (g.state !== 'over') {
+      ctx.fillStyle = '#4de1ff'; ctx.shadowColor = '#4de1ff'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.moveTo(s.x, PY - 20); ctx.lineTo(s.x + 16, PY + 14); ctx.lineTo(s.x, PY + 6); ctx.lineTo(s.x - 16, PY + 14); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  },
+});
+</script>
+</body>
+</html>

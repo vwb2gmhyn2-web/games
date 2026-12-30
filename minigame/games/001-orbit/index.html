@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>オービット・ターン | 30秒ミニゲーム</title>
+<meta name="description" content="タップで回転方向を反転！★を集めて赤いトゲを避ける、スマホで遊べるミニゲーム。">
+<meta property="og:title" content="オービット・ターン | 30秒ミニゲーム">
+<meta property="og:description" content="タップで回転方向を反転！★を集めて赤いトゲを避けよう。">
+<meta name="twitter:card" content="summary">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0e1020;color:#fff;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  #wrap{display:flex;flex-direction:column;align-items:center;height:100%}
+  header{width:100%;max-width:560px;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px}
+  header a{color:#9fb3ff;text-decoration:none}
+  header span{opacity:.6}
+  #stage{position:relative}
+  canvas{display:block;touch-action:none}
+  #ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(14,16,32,.82);text-align:center;padding:20px}
+  #ov.hide{display:none}
+  #ov h1{margin:0;font-size:28px;letter-spacing:.05em}
+  #ov p{margin:0;line-height:1.7;opacity:.85;font-size:15px}
+  #res{font-size:22px;font-weight:bold}
+  #res:empty{display:none}
+  button,#share{font:inherit;font-weight:bold;border:0;border-radius:999px;padding:12px 28px;cursor:pointer;text-decoration:none}
+  #play{background:#4de1ff;color:#0e1020;font-size:18px}
+  #share{background:#000;color:#fff;border:1px solid #444;font-size:15px;display:none}
+  .ad{width:100%;max-width:560px;min-height:100px;margin-top:6px;display:flex;align-items:center;justify-content:center;color:#555;font-size:12px;border:1px dashed #333}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header><a href="../../">← ゲーム一覧</a><span>No.001</span></header>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="ov">
+      <h1>オービット・ターン</h1>
+      <p>タップで回転の向きを反転。<br>★を集めて、赤いトゲを避けよう。</p>
+      <div id="res"></div>
+      <button id="play">スタート</button>
+      <a id="share" target="_blank" rel="noopener">𝕏 でスコアをシェア</a>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const TAU = Math.PI * 2, CX = 200, CY = 200, R = 140;
+  const WARN = 0.9, LIFE = 4.0;
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const ov = document.getElementById('ov'), res = document.getElementById('res');
+  const playBtn = document.getElementById('play'), share = document.getElementById('share');
+  let W = 400, DPR = 1;
+
+  function resize() {
+    const s = Math.max(240, Math.min(innerWidth - 16, innerHeight - 44 - 12, 520));
+    DPR = window.devicePixelRatio || 1;
+    cv.style.width = cv.style.height = s + 'px';
+    cv.width = cv.height = Math.round(s * DPR);
+    W = s;
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  // ---- sound ----
+  let ac = null;
+  function beep(freq, dur = 0.08, type = 'sine', vol = 0.15) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      o.connect(g).connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  // ---- state ----
+  let st = 'title', a = -Math.PI / 2, dir = 1, spd = 1.7, score = 0;
+  let best = +localStorage.getItem('orbit_best') || 0;
+  let star = null, hz = [], parts = [], trail = [], hzTimer = 0, shake = 0, tm = 0, canRestart = true;
+
+  const angDist = (x, y) => { const d = ((x - y) % TAU + TAU) % TAU; return d > Math.PI ? TAU - d : d; };
+  const px = t => CX + Math.cos(t) * R, py = t => CY + Math.sin(t) * R;
+
+  function pickAngle(minFromPlayer) {
+    let t = 0;
+    for (let i = 0; i < 40; i++) {
+      t = Math.random() * TAU;
+      if (angDist(t, a) < minFromPlayer) continue;
+      if (star && angDist(t, star.a) < 0.35) continue;
+      if (hz.some(h => angDist(t, h.a) < 0.35)) continue;
+      return t;
+    }
+    return t;
+  }
+
+  function reset() {
+    a = -Math.PI / 2; dir = 1; spd = 1.7; score = 0;
+    hz = []; parts = []; trail = []; hzTimer = 1.5; star = null;
+    star = { a: pickAngle(1.2) };
+  }
+
+  function start() {
+    if (!canRestart) return;
+    reset(); st = 'play';
+    ov.classList.add('hide');
+    beep(440, 0.1, 'triangle');
+  }
+
+  function burst(t, col, n) {
+    const x = px(t), y = py(t);
+    for (let i = 0; i < n; i++) {
+      const v = 40 + Math.random() * 140, d = Math.random() * TAU;
+      parts.push({ x, y, vx: Math.cos(d) * v, vy: Math.sin(d) * v, life: 0.4 + Math.random() * 0.5, col });
+    }
+  }
+
+  function die() {
+    st = 'over'; shake = 12; canRestart = false;
+    burst(a, '#ff4d6d', 26); burst(a, '#4de1ff', 14);
+    beep(140, 0.35, 'sawtooth', 0.2);
+    const isBest = score > best;
+    if (isBest) { best = score; localStorage.setItem('orbit_best', best); }
+    setTimeout(() => {
+      ov.querySelector('h1').textContent = 'ゲームオーバー';
+      ov.querySelector('p').innerHTML = isBest ? '🎉 ベスト更新！' : 'ベスト: ' + best;
+      res.textContent = 'スコア ' + score;
+      playBtn.textContent = 'もう一回';
+      const text = `「オービット・ターン」で ${score} 点とった！ #ミニゲーム #オービットターン`;
+      share.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(location.href.split('#')[0]);
+      share.style.display = 'inline-block';
+      ov.classList.remove('hide');
+      canRestart = true;
+    }, 700);
+  }
+
+  function update(dt) {
+    tm += dt;
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.95; p.vy *= 0.95; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+    shake = Math.max(0, shake - dt * 30);
+
+    if (st === 'title') { a += dt * 1.0; trail.push(a); if (trail.length > 14) trail.shift(); return; }
+    if (st !== 'play') return;
+
+    a += dir * spd * dt;
+    trail.push(a); if (trail.length > 14) trail.shift();
+
+    if (angDist(a, star.a) * R < 20) {
+      score++; spd += 0.07;
+      burst(star.a, '#ffd24a', 14);
+      beep(620 + Math.min(score, 40) * 12, 0.09);
+      star = null; star = { a: pickAngle(1.2) };
+    }
+
+    hzTimer -= dt;
+    if (hzTimer <= 0) {
+      hz.push({ a: pickAngle(0.9), t: 0 });
+      hzTimer = Math.max(0.55, 2.0 - score * 0.05);
+    }
+    for (const h of hz) {
+      h.t += dt;
+      if (h.t > WARN && h.t < WARN + LIFE && angDist(a, h.a) * R < 18) { die(); return; }
+    }
+    hz = hz.filter(h => h.t < WARN + LIFE + 0.3);
+  }
+
+  function poly(x, y, n, r1, r2, rot) {
+    ctx.beginPath();
+    for (let i = 0; i < n * 2; i++) {
+      const r = i % 2 ? r2 : r1, t = rot + i * Math.PI / n;
+      ctx.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r);
+    }
+    ctx.closePath();
+  }
+
+  function draw() {
+    const s = W / 400;
+    ctx.setTransform(DPR * s, 0, 0, DPR * s, 0, 0);
+    ctx.fillStyle = '#0e1020'; ctx.fillRect(0, 0, 400, 400);
+    if (shake) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    // score
+    if (st !== 'title') {
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.font = 'bold 72px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(score, CX, CY);
+      ctx.font = '14px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.4)';
+      ctx.fillText('BEST ' + best, CX, CY + 48);
+    }
+
+    // ring
+    ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(CX, CY, R, 0, TAU); ctx.stroke();
+
+    // hazards
+    for (const h of hz) {
+      const x = px(h.a), y = py(h.a);
+      if (h.t < WARN) {
+        if (Math.floor(h.t * 10) % 2 === 0) {
+          ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(x, y, 13, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        }
+      } else {
+        const k = h.t > WARN + LIFE ? 1 - (h.t - WARN - LIFE) / 0.3 : 1;
+        ctx.globalAlpha = Math.max(0, k);
+        ctx.fillStyle = '#ff4d6d'; ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = 12;
+        poly(x, y, 8, 14, 7, h.t * 3); ctx.fill();
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      }
+    }
+
+    // star
+    if (st === 'play' && star) {
+      const x = px(star.a), y = py(star.a), pulse = 1 + Math.sin(tm * 8) * 0.12;
+      ctx.fillStyle = '#ffd24a'; ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 16;
+      poly(x, y, 5, 12 * pulse, 5 * pulse, tm * 2 - Math.PI / 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // player
+    if (st !== 'over') {
+      trail.forEach((t, i) => {
+        ctx.globalAlpha = (i + 1) / trail.length * 0.35;
+        ctx.fillStyle = '#4de1ff';
+        ctx.beginPath(); ctx.arc(px(t), py(t), 4 + i * 0.4, 0, TAU); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#4de1ff'; ctx.shadowColor = '#4de1ff'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(px(a), py(a), 10, 0, TAU); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // particles
+    for (const p of parts) {
+      ctx.globalAlpha = Math.min(1, p.life * 2);
+      ctx.fillStyle = p.col;
+      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---- input ----
+  function tap() {
+    if (st === 'play') { dir *= -1; beep(300, 0.04, 'square', 0.06); }
+  }
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+  playBtn.addEventListener('click', start);
+  addEventListener('keydown', e => {
+    if (e.code !== 'Space' && e.code !== 'Enter') return;
+    e.preventDefault();
+    if (st === 'play') tap(); else start();
+  });
+
+  // ---- loop ----
+  const raf = location.search.includes('mgtest')
+    ? f => setTimeout(() => f(performance.now()), 16)
+    : f => requestAnimationFrame(f);
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    update(dt); draw();
+    raf(loop);
+  }
+  raf(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>反射神経テスト | 何ミリ秒で反応できる？</title>
+<meta name="description" content="画面が緑になった瞬間にタップ。5回の平均反応速度をミリ秒で測定する反射神経テスト。">
+<meta property="og:title" content="反射神経テスト | 何ミリ秒で反応できる？">
+<meta property="og:description" content="緑になったら即タップ。あなたの反応速度は何ms？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const ROUNDS = 5;
+const rank = ms => ms < 230 ? '人間やめてる' : ms < 270 ? 'アスリート級' : ms < 320 ? 'けっこう速い' : ms < 380 ? 'ふつう' : 'のんびり屋';
+function nextWait(g) { g.s.phase = 'wait'; g.s.wait = g.rand(1.2, 3.5); }
+MG.run({
+  no: '004', key: 'reflex', title: '反射神経テスト',
+  help: '画面が<b style="color:#3ddc84">緑</b>になった瞬間にタップ！<br>5回の平均で反応速度を測定します。<br>赤のうちに押すとフライング。',
+  lower: true, hud: false,
+  fmt: v => v + 'ms',
+  result: g => '判定：' + rank(g.score),
+  share: (s, g) => `反射神経テストの結果… 平均 ${s}（${rank(g.score)}）\nあなたは何ms？ #反射神経テスト #ミニゲーム`,
+  reset(g) { g.s.times = []; g.s.last = 0; g.s.pt = 0; nextWait(g); },
+  update(dt, g) {
+    const s = g.s;
+    if (s.phase === 'wait') {
+      s.wait -= dt;
+      if (s.wait <= 0) { s.phase = 'go'; s.goAt = performance.now(); }
+    } else if (s.phase === 'result' || s.phase === 'fly') {
+      s.pt -= dt;
+      if (s.pt <= 0) {
+        if (s.times.length >= ROUNDS) {
+          g.score = Math.round(s.times.reduce((a, b) => a + b, 0) / s.times.length);
+          g.over();
+        } else nextWait(g);
+      }
+    }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.phase === 'wait') {
+      s.phase = 'fly'; s.pt = 1.2; g.shake = 6;
+      g.beep(200, 0.2, 'square', 0.1);
+    } else if (s.phase === 'go') {
+      s.last = Math.round(performance.now() - s.goAt);
+      s.times.push(s.last);
+      s.phase = 'result'; s.pt = 0.9;
+      g.beep(1000, 0.08);
+    }
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    const bg = { wait: '#c62f4b', go: '#1fae63', result: '#1d2140', fly: '#1d2140' }[s.phase];
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 400, 600);
+    if (s.phase === 'wait') {
+      g.text('まだ…', 200, 270, 48);
+      g.text('緑になったらタップ', 200, 330, 20, 'rgba(255,255,255,.8)', 'center', 'normal');
+    } else if (s.phase === 'go') {
+      g.text('タップ！', 200, 290, 64);
+    } else if (s.phase === 'result') {
+      g.text(s.last + 'ms', 200, 280, 64);
+      g.text(rank(s.last), 200, 340, 20, 'rgba(255,255,255,.7)', 'center', 'normal');
+    } else {
+      g.text('フライング！', 200, 280, 44, '#ff4d6d');
+      g.text('もう一度', 200, 330, 20, 'rgba(255,255,255,.7)', 'center', 'normal');
+    }
+    for (let i = 0; i < ROUNDS; i++) {
+      ctx.fillStyle = i < s.times.length ? '#fff' : 'rgba(255,255,255,.25)';
+      ctx.beginPath(); ctx.arc(200 + (i - 2) * 30, 520, 8, 0, Math.PI * 2); ctx.fill();
+    }
+  },
+});
+</script>
+</body>
+</html>

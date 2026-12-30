@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>よけろ！ | 何秒生き残れる？</title>
+<meta name="description" content="四方八方から飛んでくる弾をドラッグでよけ続けるサバイバルゲーム。何秒生き残れる？">
+<meta property="og:title" content="よけろ！ | 何秒生き残れる？">
+<meta property="og:description" content="弾幕をよけ続けろ。何秒生き残れる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const KEYV = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+function spawn(g) {
+  const s = g.s, side = g.ri(0, 3);
+  let x, y;
+  if (side === 0) { x = g.rand(0, 400); y = -20; }
+  else if (side === 1) { x = 420; y = g.rand(0, 600); }
+  else if (side === 2) { x = g.rand(0, 400); y = 620; }
+  else { x = -20; y = g.rand(0, 600); }
+  const tx = s.x + g.rand(-60, 60), ty = s.y + g.rand(-60, 60);
+  const d = Math.hypot(tx - x, ty - y) || 1, v = Math.min(360, 130 + g.t * 5);
+  s.b.push({ x, y, vx: (tx - x) / d * v, vy: (ty - y) / d * v, r: g.rand(7, 12) });
+}
+MG.run({
+  no: '006', key: 'dodge', title: 'よけろ！',
+  help: '画面のどこでもドラッグすると自機が動く。<br>飛んでくる弾をよけ続けろ！<br>（PCは矢印キーでもOK）',
+  fmt: v => v.toFixed(1) + '秒',
+  share: s => `「よけろ！」で ${s} 生き残った！ #ミニゲーム #よけろ`,
+  reset(g) {
+    const s = g.s;
+    s.x = 200; s.y = 420; s.b = []; s.sp = 0.8; s.drag = false; s.lx = 0; s.ly = 0; s.keys = {};
+  },
+  update(dt, g) {
+    const s = g.s;
+    g.score = g.t;
+    let kx = 0, ky = 0;
+    for (const k in s.keys) if (s.keys[k]) { kx += KEYV[k][0]; ky += KEYV[k][1]; }
+    s.x = g.clamp(s.x + kx * 260 * dt, 12, 388);
+    s.y = g.clamp(s.y + ky * 260 * dt, 12, 588);
+    s.sp -= dt;
+    if (s.sp <= 0) { s.sp = Math.max(0.12, 0.6 - g.t * 0.012); spawn(g); }
+    for (const b of s.b) { b.x += b.vx * dt; b.y += b.vy * dt; }
+    s.b = s.b.filter(b => b.x > -40 && b.x < 440 && b.y > -40 && b.y < 640);
+    for (const b of s.b) {
+      if (Math.hypot(b.x - s.x, b.y - s.y) < b.r + 8) {
+        g.burst(s.x, s.y, '#4de1ff', 30, 200);
+        g.over(); return;
+      }
+    }
+  },
+  down(x, y, g) { const s = g.s; s.drag = true; s.lx = x; s.ly = y; },
+  move(x, y, g) {
+    const s = g.s;
+    if (!s.drag) return;
+    s.x = g.clamp(s.x + (x - s.lx) * 1.2, 12, 388);
+    s.y = g.clamp(s.y + (y - s.ly) * 1.2, 12, 588);
+    s.lx = x; s.ly = y;
+  },
+  up(x, y, g) { g.s.drag = false; },
+  key(code, isDown, g) { if (KEYV[code]) g.s.keys[code] = isDown; },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 400; i += 40) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 600); ctx.stroke(); }
+    for (let i = 0; i <= 600; i += 40) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(400, i); ctx.stroke(); }
+    ctx.fillStyle = '#ff4d6d'; ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = 10;
+    for (const b of s.b) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.shadowBlur = 0;
+    if (g.state !== 'over') {
+      ctx.fillStyle = '#4de1ff'; ctx.shadowColor = '#4de1ff'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>おぼえてタップ | 記憶力テスト</title>
+<meta name="description" content="光ったパネルの順番をおぼえて、同じ順にタップ。1つずつ増えていく記憶力テスト。">
+<meta property="og:title" content="おぼえてタップ | 記憶力テスト">
+<meta property="og:description" content="光った順番、何個までおぼえられる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const GX = 50, GY = 170, CS = 100;
+const PAD = ['#ff4d6d', '#ff8a3d', '#ffd24a', '#3ddc84', '#4de1ff', '#4d8bff', '#b48cff', '#ff6bd6', '#e0e0e0'];
+const TONE = [262, 294, 330, 349, 392, 440, 494, 523, 587];
+function cellAt(x, y) {
+  const cx = Math.floor((x - GX) / CS), cy = Math.floor((y - GY) / CS);
+  return cx < 0 || cx > 2 || cy < 0 || cy > 2 ? -1 : cy * 3 + cx;
+}
+MG.run({
+  no: '011', key: 'memory', title: 'おぼえてタップ',
+  help: 'パネルが光る順番をおぼえて、<br>同じ順にタップしよう。<br>成功するたびに1つずつ増えていくよ。',
+  fmt: v => v + '個',
+  share: s => `「おぼえてタップ」で ${s} 連続記憶に成功！ #記憶力テスト #ミニゲーム`,
+  result: g => g.score >= 12 ? '判定：記憶力おばけ' : g.score >= 8 ? '判定：かなりの記憶力' : '判定：ふつうの人間',
+  reset(g) {
+    const s = g.s;
+    s.seq = [g.ri(0, 8)]; s.phase = 'pause'; s.pt = 0.8; s.idx = 0; s.lit = -1; s.litT = 0; s.on = false;
+  },
+  update(dt, g) {
+    const s = g.s;
+    if (s.phase !== 'show') { s.litT -= dt; if (s.litT <= 0) s.lit = -1; }
+    if (s.phase === 'pause') {
+      s.pt -= dt;
+      if (s.pt <= 0) { s.phase = 'show'; s.idx = 0; s.on = false; s.pt = 0; }
+    } else if (s.phase === 'show') {
+      s.pt -= dt;
+      if (s.pt > 0) return;
+      if (s.on) { s.on = false; s.lit = -1; s.pt = 0.15; return; }
+      if (s.idx >= s.seq.length) { s.phase = 'input'; s.idx = 0; return; }
+      s.lit = s.seq[s.idx++]; s.on = true;
+      s.pt = Math.max(0.25, 0.5 - s.seq.length * 0.02);
+      g.beep(TONE[s.lit], 0.2, 'triangle', 0.12);
+    }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.phase !== 'input') return;
+    const i = cellAt(x, y);
+    if (i < 0) return;
+    s.lit = i; s.litT = 0.2;
+    if (i === s.seq[s.idx]) {
+      g.beep(TONE[i], 0.15, 'triangle', 0.12);
+      s.idx++;
+      if (s.idx === s.seq.length) {
+        g.score = s.seq.length;
+        s.seq.push(g.ri(0, 8));
+        s.phase = 'pause'; s.pt = 0.8;
+        g.burst(200, 320, '#ffd24a', 20);
+      }
+    } else {
+      g.over();
+    }
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    const label = s.phase === 'show' ? 'おぼえて…' : s.phase === 'input' ? `タップ！ (${s.idx}/${s.seq.length})` : 'つぎ: ' + s.seq.length + '個';
+    g.text(label, 200, 120, 22, s.phase === 'input' ? '#ffd24a' : 'rgba(255,255,255,.7)');
+    for (let i = 0; i < 9; i++) {
+      const x = GX + (i % 3) * CS, y = GY + Math.floor(i / 3) * CS;
+      const lit = s.lit === i;
+      ctx.fillStyle = PAD[i]; ctx.globalAlpha = lit ? 1 : 0.22;
+      if (lit) { ctx.shadowColor = PAD[i]; ctx.shadowBlur = 24; }
+      g.rr(x + 6, y + 6, CS - 12, CS - 12, 16); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+  },
+});
+</script>
+</body>
+</html>

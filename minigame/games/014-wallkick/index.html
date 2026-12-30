@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>かべキック | 30秒ミニゲーム</title>
+<meta name="description" content="タップで左右の壁をキックして飛び移り、トゲをかわし続けるワンタップアクション。">
+<meta property="og:title" content="かべキック | 30秒ミニゲーム">
+<meta property="og:description" content="タップで壁から壁へ。トゲをかわし続けろ。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const WX = [42, 358], PY = 440, PR = 12;
+MG.run({
+  no: '014', key: 'wallkick', title: 'かべキック',
+  help: 'タップで反対側の壁へジャンプ！<br>上から迫ってくる赤いトゲに当たらないようにしよう。',
+  share: s => `「かべキック」でトゲを ${s} 個かわした！ #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.side = 0; s.x = WX[0]; s.jt = -1; s.spikes = []; s.next = 0.8; s.spd = 220; s.scroll = 0;
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.spd = Math.min(560, 220 + g.t * 8);
+    s.scroll += s.spd * dt;
+    if (s.jt >= 0) {
+      s.jt += dt / 0.24;
+      const k = Math.min(1, s.jt), e = 1 - (1 - k) * (1 - k);
+      s.x = WX[1 - s.side] + (WX[s.side] - WX[1 - s.side]) * e;
+      if (s.jt >= 1) { s.jt = -1; s.x = WX[s.side]; }
+    }
+    s.next -= dt;
+    if (s.next <= 0) {
+      const h = g.rand(60, 150);
+      s.spikes.push({ side: g.ri(0, 1), y: -h, h, passed: false });
+      s.next = (h + s.spd * g.rand(0.5, 0.85)) / s.spd;
+    }
+    for (const sp of s.spikes) {
+      sp.y += s.spd * dt;
+      if (!sp.passed && sp.y > PY + PR) { sp.passed = true; g.score++; }
+      if (s.jt < 0 && sp.side === s.side && PY + PR > sp.y && PY - PR < sp.y + sp.h) {
+        g.burst(s.x, PY, '#4de1ff', 30, 200); g.over(); return;
+      }
+    }
+    s.spikes = s.spikes.filter(sp => sp.y < 640);
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.jt >= 0) return;
+    s.side = 1 - s.side; s.jt = 0;
+    g.beep(500, 0.05, 'triangle', 0.08);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#1d2140'; ctx.fillRect(0, 0, 30, 600); ctx.fillRect(370, 0, 30, 600);
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    for (let y = (s.scroll % 60) - 60; y < 600; y += 60) { ctx.fillRect(0, y, 30, 4); ctx.fillRect(370, y, 30, 4); }
+    ctx.fillStyle = '#ff4d6d';
+    for (const sp of s.spikes) {
+      const wx = sp.side === 0 ? 30 : 370, dir = sp.side === 0 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(wx, sp.y);
+      const n = Math.max(2, Math.round(sp.h / 20));
+      for (let i = 0; i < n; i++) {
+        const y0 = sp.y + sp.h * i / n, y1 = sp.y + sp.h * (i + 1) / n;
+        ctx.lineTo(wx + dir * 18, (y0 + y1) / 2); ctx.lineTo(wx, y1);
+      }
+      ctx.closePath(); ctx.fill();
+    }
+    if (g.state !== 'over') {
+      ctx.save();
+      ctx.translate(s.x, PY);
+      if (s.jt >= 0) ctx.rotate(s.jt * Math.PI * (s.side ? 1 : -1));
+      ctx.fillStyle = '#4de1ff'; ctx.shadowColor = '#4de1ff'; ctx.shadowBlur = 14;
+      g.rr(-PR, -PR, PR * 2, PR * 2, 5); ctx.fill();
+      ctx.restore();
+    }
+  },
+});
+</script>
+</body>
+</html>

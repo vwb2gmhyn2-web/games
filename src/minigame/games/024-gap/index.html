@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>すきまくぐり | 30秒ミニゲーム</title>
+<meta name="description" content="迫ってくる壁のすきまを、指でボールを動かしてくぐり抜けるゲーム。">
+<meta property="og:title" content="すきまくぐり | 30秒ミニゲーム">
+<meta property="og:description" content="せまいすきまを、ギリギリでくぐり抜けろ。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const PY = 480, PR = 12, BH = 18;
+MG.run({
+  no: '024', key: 'gap', title: 'すきまくぐり',
+  help: '指を左右にスライドしてボールを動かそう。<br>上から来る壁の「すきま」をくぐり抜けて！',
+  share: s => `「すきまくぐり」で ${s} 枚くぐり抜けた！ #ミニゲーム`,
+  reset(g) { const s = g.s; s.x = 200; s.tx = 200; s.bars = []; s.next = 0.5; s.kd = 0; },
+  update(dt, g) {
+    const s = g.s, spd = Math.min(480, 200 + g.t * 6);
+    s.tx = g.clamp(s.tx + s.kd * 400 * dt, PR, 400 - PR);
+    s.x += (s.tx - s.x) * Math.min(1, dt * 16);
+    s.next -= dt;
+    if (s.next <= 0) {
+      s.next = Math.max(0.65, 1.15 - g.t * 0.012);
+      const gw = Math.max(72, 130 - g.t * 1.5);
+      s.bars.push({ y: -BH, gw, gx: g.rand(20 + gw / 2, 380 - gw / 2), passed: false });
+    }
+    for (const b of s.bars) {
+      b.y += spd * dt;
+      if (PY + PR > b.y && PY - PR < b.y + BH && (s.x - PR < b.gx - b.gw / 2 || s.x + PR > b.gx + b.gw / 2)) {
+        g.burst(s.x, PY, '#4de1ff', 30, 200); g.over(); return;
+      }
+      if (!b.passed && b.y > PY + PR) { b.passed = true; g.score++; g.beep(600 + (g.score % 10) * 40, 0.04); }
+    }
+    s.bars = s.bars.filter(b => b.y < 620);
+  },
+  down(x, y, g) { g.s.tx = g.clamp(x, PR, 400 - PR); },
+  move(x, y, g) { g.s.tx = g.clamp(x, PR, 400 - PR); },
+  key(code, isDown, g) {
+    if (code === 'ArrowLeft') g.s.kd = isDown ? -1 : (g.s.kd === -1 ? 0 : g.s.kd);
+    if (code === 'ArrowRight') g.s.kd = isDown ? 1 : (g.s.kd === 1 ? 0 : g.s.kd);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#b48cff';
+    for (const b of s.bars) {
+      const l = b.gx - b.gw / 2, r = b.gx + b.gw / 2;
+      g.rr(-10, b.y, l + 10, BH, 6); ctx.fill();
+      g.rr(r, b.y, 410 - r, BH, 6); ctx.fill();
+    }
+    if (g.state !== 'over') {
+      ctx.fillStyle = '#4de1ff'; ctx.shadowColor = '#4de1ff'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(s.x, PY, PR, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    }
+  },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>10メイカー | 30秒脳トレ</title>
+<meta name="description" content="足して10になる2つの数字をタップ！30秒で何組みつけられる？計算脳トレゲーム。">
+<meta property="og:title" content="10メイカー | 30秒脳トレ">
+<meta property="og:description" content="足して10になるペアを探せ。30秒で何組？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const GX = 40, GY = 150, CS = 80;
+const hasPair = v => v.some((a, i) => v.some((b, j) => i !== j && a + b === 10));
+function ensure(g) {
+  const s = g.s;
+  while (!hasPair(s.v)) {
+    const i = g.ri(0, 15); let j = g.ri(0, 15);
+    if (i === j) continue;
+    s.v[j] = 10 - s.v[i];
+  }
+}
+MG.run({
+  no: '035', key: 'make10', title: '10メイカー',
+  help: '足すと <b>10</b> になる2つの数字を順にタップ！<br>そろえた数字は入れかわるよ。<br>まちがえると −2秒。制限時間30秒。',
+  fmt: v => v + '組',
+  share: s => `「10メイカー」30秒で ${s} 見つけた！ #脳トレ #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.time = 30; s.sel = -1; s.flash = 0; s.pop = Array(16).fill(0);
+    s.v = Array.from({ length: 16 }, () => g.ri(1, 9));
+    ensure(g);
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.time -= dt; s.flash = Math.max(0, s.flash - dt * 2);
+    s.pop = s.pop.map(p => Math.max(0, p - dt * 4));
+    if (s.time <= 0) { s.time = 0; g.over(); }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    const cx = Math.floor((x - GX) / CS), cy = Math.floor((y - GY) / CS);
+    if (cx < 0 || cx > 3 || cy < 0 || cy > 3) return;
+    const i = cy * 4 + cx;
+    if (s.sel < 0) { s.sel = i; g.beep(500, 0.03, 'triangle', 0.06); return; }
+    if (s.sel === i) { s.sel = -1; return; }
+    if (s.v[s.sel] + s.v[i] === 10) {
+      g.score++; g.beep(900, 0.07);
+      for (const k of [s.sel, i]) {
+        g.burst(GX + (k % 4) * CS + CS / 2, GY + Math.floor(k / 4) * CS + CS / 2, '#ffd24a', 8, 100);
+        s.v[k] = g.ri(1, 9); s.pop[k] = 1;
+      }
+      ensure(g);
+    } else { s.time -= 2; s.flash = 1; g.shake = 6; g.beep(180, 0.15, 'square', 0.12); }
+    s.sel = -1;
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 66, 340, 10, 5); ctx.fill();
+    ctx.fillStyle = s.time < 8 ? '#ff4d6d' : '#4de1ff';
+    g.rr(30, 66, Math.max(0, 340 * s.time / 30), 10, 5); ctx.fill();
+    g.text(s.sel >= 0 ? `${s.v[s.sel]} ＋ ？ ＝ 10` : '？ ＋ ？ ＝ 10', 200, 116, 24, '#ffd24a');
+    s.v.forEach((v, i) => {
+      const x = GX + (i % 4) * CS, y = GY + Math.floor(i / 4) * CS;
+      ctx.fillStyle = i === s.sel ? '#4de1ff' : s.pop[i] > 0 ? '#2b5f7a' : '#1d2140';
+      g.rr(x + 4, y + 4, CS - 8, CS - 8, 12); ctx.fill();
+      g.text(v, x + CS / 2, y + CS / 2 + 1, 32 + s.pop[i] * 8, i === s.sel ? '#0e1020' : '#fff');
+    });
+    if (s.flash > 0) g.text('−2秒', 200, 520, 26, `rgba(255,77,109,${s.flash})`);
+  },
+});
+</script>
+</body>
+</html>

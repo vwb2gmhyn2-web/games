@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ぴょんぴょんラン | 30秒ミニゲーム</title>
+<meta name="description" content="タップでジャンプして障害物を飛び越えるワンタップランゲーム。">
+<meta property="og:title" content="ぴょんぴょんラン | 30秒ミニゲーム">
+<meta property="og:description" content="タップでジャンプ。どこまで走れる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const GY = 440, PX = 90, PS = 30, JV = -760, GRAV = 2200;
+MG.run({
+  no: '018', key: 'jumprun', title: 'ぴょんぴょんラン',
+  help: 'タップでジャンプ！<br>赤いブロックを飛び越えよう。<br>紫の飛ぶブロックは、ジャンプせずにくぐってね。',
+  share: s => `「ぴょんぴょんラン」で ${s} 個飛び越えた！ #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.y = GY - PS; s.vy = 0; s.obs = []; s.next = 1.0; s.rot = 0; s.scroll = 0; s.buf = 0;
+  },
+  update(dt, g) {
+    const s = g.s, spd = Math.min(650, 300 + g.t * 6);
+    s.scroll += spd * dt;
+    s.buf -= dt;
+    s.vy += GRAV * dt; s.y += s.vy * dt;
+    if (s.y >= GY - PS) {
+      s.y = GY - PS; s.vy = 0;
+      s.rot = Math.round(s.rot / (Math.PI / 2)) * (Math.PI / 2);
+      if (s.buf > 0) { s.vy = JV; s.buf = 0; g.beep(520, 0.05, 'triangle', 0.08); }
+    } else s.rot += dt * 7;
+    s.next -= dt;
+    if (s.next <= 0) {
+      s.next = Math.max(0.75, g.rand(0.9, 1.7) - g.t * 0.01);
+      if (g.t > 15 && Math.random() < 0.25) s.obs.push({ x: 420, w: 44, h: 24, y: GY - 100, fly: true });
+      else { const h = g.rand(28, 64); s.obs.push({ x: 420, w: g.rand(20, 46), h, y: GY - h, fly: false }); }
+    }
+    for (const o of s.obs) {
+      o.x -= spd * dt;
+      if (!o.passed && o.x + o.w < PX) { o.passed = true; g.score++; }
+      if (PX + 4 < o.x + o.w && PX + PS - 4 > o.x && s.y + 4 < o.y + o.h && s.y + PS - 4 > o.y) {
+        g.burst(PX + PS / 2, s.y + PS / 2, '#4de1ff', 30, 200); g.over(); return;
+      }
+    }
+    s.obs = s.obs.filter(o => o.x > -80);
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.y >= GY - PS - 0.5) { s.vy = JV; g.beep(520, 0.05, 'triangle', 0.08); }
+    else s.buf = 0.12;
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#151833'; ctx.fillRect(0, GY, 400, 160);
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, GY, 400, 3);
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    for (let x = -(s.scroll % 40); x < 400; x += 40) ctx.fillRect(x, GY + 16, 18, 3);
+    for (const o of s.obs) {
+      ctx.fillStyle = o.fly ? '#b48cff' : '#ff4d6d';
+      g.rr(o.x, o.y, o.w, o.h, 5); ctx.fill();
+    }
+    if (g.state !== 'over') {
+      ctx.save(); ctx.translate(PX + PS / 2, s.y + PS / 2); ctx.rotate(s.rot);
+      ctx.fillStyle = '#4de1ff'; ctx.shadowColor = '#4de1ff'; ctx.shadowBlur = 12;
+      g.rr(-PS / 2, -PS / 2, PS, PS, 6); ctx.fill();
+      ctx.restore();
+    }
+  },
+});
+</script>
+</body>
+</html>

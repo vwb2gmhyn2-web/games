@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>チェイン・ボム | 1タップ連鎖ゲーム</title>
+<meta name="description" content="1回だけタップして爆発を起こし、ただよう玉を連鎖させるゲーム。目標数を巻き込めばクリア。">
+<meta property="og:title" content="チェイン・ボム | 1タップ連鎖ゲーム">
+<meta property="og:description" content="チャンスは1タップ。連鎖で全部まきこめ。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const COLS = ['#ff4d6d', '#ffd24a', '#4de1ff', '#3ddc84', '#b48cff', '#ff8a3d'];
+const ER = 46, GROW = 0.25, HOLD = 0.8, SHRINK = 0.3;
+function level(g) {
+  const s = g.s, n = 8 + s.lv * 4;
+  s.need = Math.min(n - 1, Math.ceil(n * 0.25) + s.lv);
+  s.dots = Array.from({ length: n }, () => {
+    const a = g.rand(0, Math.PI * 2), v = g.rand(40, 80);
+    return { x: g.rand(20, 380), y: g.rand(110, 580), vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: COLS[g.ri(0, 5)] };
+  });
+  s.ex = []; s.used = false; s.caught = 0; s.msg = ''; s.wait = 0;
+}
+const exR = e => e.t < GROW ? ER * e.t / GROW : e.t < GROW + HOLD ? ER : ER * Math.max(0, 1 - (e.t - GROW - HOLD) / SHRINK);
+MG.run({
+  no: '033', key: 'chain', title: 'チェイン・ボム',
+  help: 'タップは1ステージ1回だけ！<br>爆発に触れた玉も爆発して連鎖するよ。<br>目標の数を巻き込めばクリア。',
+  share: s => `「チェイン・ボム」で ${s} 個連鎖させた！ #ミニゲーム`,
+  result: g => `ステージ ${g.s.lv} で終了`,
+  reset(g) { g.s.lv = 1; level(g); },
+  update(dt, g) {
+    const s = g.s;
+    for (const d of s.dots) {
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.x < 10 || d.x > 390) d.vx *= -1;
+      if (d.y < 100 || d.y > 590) d.vy *= -1;
+    }
+    for (const e of s.ex) e.t += dt;
+    for (const d of s.dots) {
+      if (s.ex.some(e => Math.hypot(e.x - d.x, e.y - d.y) < exR(e) + 8)) {
+        d.dead = true; s.caught++; g.score++;
+        s.ex.push({ x: d.x, y: d.y, t: 0, c: d.c });
+        g.beep(400 + Math.min(s.caught, 30) * 30, 0.05);
+      }
+    }
+    s.dots = s.dots.filter(d => !d.dead);
+    s.ex = s.ex.filter(e => e.t < GROW + HOLD + SHRINK);
+    if (s.wait > 0) {
+      s.wait -= dt;
+      if (s.wait <= 0) { s.lv++; level(g); }
+      return;
+    }
+    if (s.used && !s.ex.length) {
+      if (s.caught >= s.need) { s.msg = 'クリア！'; s.wait = 1.2; g.beep(1200, 0.2, 'triangle'); }
+      else g.over();
+    }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.used || s.wait > 0) return;
+    s.used = true;
+    s.ex.push({ x, y, t: 0, c: '#fff' });
+    g.beep(200, 0.1, 'triangle', 0.1);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    g.text(`STAGE ${s.lv}`, 30, 80, 15, 'rgba(255,255,255,.6)', 'left', 'normal');
+    g.text(`${s.caught} / ${s.need}`, 370, 80, 18, s.caught >= s.need ? '#3ddc84' : '#fff', 'right');
+    for (const e of s.ex) {
+      ctx.fillStyle = e.c; ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.arc(e.x, e.y, exR(e), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const d of s.dots) { ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, Math.PI * 2); ctx.fill(); }
+    if (s.msg && s.wait > 0) g.text(s.msg, 200, 320, 40, '#3ddc84');
+    else if (!s.used) g.text('どこか1か所をタップ', 200, 560, 15, 'rgba(255,255,255,.4)', 'center', 'normal');
+  },
+});
+</script>
+</body>
+</html>

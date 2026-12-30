@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ねらいうち | 30秒ミニゲーム</title>
+<meta name="description" content="首をふる砲台から、動く的をねらって発射！タイミング勝負のワンタップシューティング。">
+<meta property="og:title" content="ねらいうち | 30秒ミニゲーム">
+<meta property="og:description" content="動く的を、ワンタップで撃ち抜け。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const CX = 200, CY = 540, BV = 1100, MAXA = 1.05;
+function newTarget(g) {
+  const s = g.s;
+  s.tr = Math.max(14, 30 - g.score * 0.8);
+  s.ty = g.rand(110, 280); s.tx = g.rand(60, 340);
+  s.tv = (Math.random() < 0.5 ? -1 : 1) * Math.min(260, 60 + g.score * 10);
+}
+MG.run({
+  no: '021', key: 'aim', title: 'ねらいうち',
+  help: '砲台は左右に首をふっているよ。<br>的に向いた瞬間にタップして発射！<br>3回はずすと終了。',
+  share: s => `「ねらいうち」で ${s} 発命中！ #ミニゲーム`,
+  reset(g) {
+    const s = g.s;
+    s.ang = 0; s.dir = 1; s.aspd = 1.4; s.ball = null; s.miss = 0; s.hitT = 0;
+    newTarget(g);
+  },
+  update(dt, g) {
+    const s = g.s;
+    s.hitT = Math.max(0, s.hitT - dt);
+    s.ang += s.dir * s.aspd * dt;
+    if (s.ang > MAXA) { s.ang = MAXA; s.dir = -1; }
+    if (s.ang < -MAXA) { s.ang = -MAXA; s.dir = 1; }
+    s.tx += s.tv * dt;
+    if (s.tx < s.tr + 10) { s.tx = s.tr + 10; s.tv = Math.abs(s.tv); }
+    if (s.tx > 390 - s.tr) { s.tx = 390 - s.tr; s.tv = -Math.abs(s.tv); }
+    const b = s.ball;
+    if (!b) return;
+    const steps = Math.ceil(BV * dt / 8);
+    for (let i = 0; i < steps; i++) {
+      b.x += b.vx * dt / steps; b.y += b.vy * dt / steps;
+      if (Math.hypot(b.x - s.tx, b.y - s.ty) < s.tr + 6) {
+        g.score++; g.burst(s.tx, s.ty, '#ffd24a', 24, 200); g.beep(1000, 0.1);
+        s.hitT = 0.5; s.ball = null;
+        s.aspd = Math.min(3, 1.4 + g.score * 0.06);
+        newTarget(g);
+        return;
+      }
+    }
+    if (b.y < -20 || b.x < -20 || b.x > 420) {
+      s.ball = null; s.miss++; g.shake = 6;
+      g.beep(200, 0.15, 'triangle', 0.1);
+      if (s.miss >= 3) g.over();
+    }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.ball) return;
+    const sx = Math.sin(s.ang), cy = Math.cos(s.ang);
+    s.ball = { x: CX + sx * 40, y: CY - cy * 40, vx: sx * BV, vy: -cy * BV };
+    g.beep(380, 0.05, 'square', 0.06);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    for (let i = 0; i < 3; i++) g.text('✕', 370 - i * 24, 36, 18, i < s.miss ? '#ff4d6d' : 'rgba(255,255,255,.15)');
+    [[s.tr, '#ff4d6d'], [s.tr * 0.66, '#fff'], [s.tr * 0.33, '#ff4d6d']].forEach(([r, c]) => {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(s.tx, s.ty, r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.save(); ctx.translate(CX, CY); ctx.rotate(s.ang);
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
+    ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(0, -180); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#4de1ff'; g.rr(-10, -44, 20, 44, 5); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#2b3170'; ctx.beginPath(); ctx.arc(CX, CY, 24, Math.PI, 0); ctx.fill();
+    if (s.ball) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.ball.x, s.ball.y, 6, 0, Math.PI * 2); ctx.fill(); }
+    if (s.hitT > 0) { ctx.globalAlpha = s.hitT * 2; g.text('HIT!', 200, 360, 40, '#ffd24a'); ctx.globalAlpha = 1; }
+  },
+});
+</script>
+</body>
+</html>

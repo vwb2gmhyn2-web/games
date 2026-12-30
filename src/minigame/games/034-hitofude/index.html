@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ひとふでがき | 60秒パズル</title>
+<meta name="description" content="すべてのマスを一筆でなぞるパズル。60秒で何問とける？自動生成なので毎回ちがう問題。">
+<meta property="og:title" content="ひとふでがき | 60秒パズル">
+<meta property="og:description" content="全部のマスを一筆でなぞれ。60秒で何問？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const SZ = 340, GX = 30, GY = 150, LIMIT = 60;
+function gen(g) {
+  const s = g.s, n = g.score < 3 ? 4 : g.score < 7 ? 5 : 6;
+  let best = [];
+  for (let tries = 0; tries < 300; tries++) {
+    const st = g.ri(0, n * n - 1), path = [st], seen = new Set([st]);
+    while (true) {
+      const cur = path[path.length - 1], r = Math.floor(cur / n), c = cur % n;
+      const nb = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]
+        .filter(([a, b]) => a >= 0 && a < n && b >= 0 && b < n).map(([a, b]) => a * n + b).filter(i => !seen.has(i));
+      if (!nb.length) break;
+      const nx = nb[g.ri(0, nb.length - 1)];
+      path.push(nx); seen.add(nx);
+    }
+    if (path.length > best.length) best = path;
+    if (best.length >= n * n * 0.8) break;
+  }
+  s.n = n; s.open = new Set(best); s.start = best[0]; s.path = [best[0]]; s.drag = false; s.wait = 0;
+}
+function cellAt(s, x, y) {
+  const cs = SZ / s.n, c = Math.floor((x - GX) / cs), r = Math.floor((y - GY) / cs);
+  return c < 0 || c >= s.n || r < 0 || r >= s.n ? -1 : r * s.n + c;
+}
+const adj = (n, a, b) => Math.abs(Math.floor(a / n) - Math.floor(b / n)) + Math.abs(a % n - b % n) === 1;
+MG.run({
+  no: '034', key: 'hitofude', title: 'ひとふでがき',
+  help: '◎のマスから指をはなさずに、<br>すべてのマスを一筆でなぞろう。<br>もどりたいときは来た道をなぞり返せばOK。制限時間60秒。',
+  fmt: v => v + '問',
+  share: s => `「ひとふでがき」60秒で ${s} クリア！ #パズル #ミニゲーム`,
+  reset(g) { g.s.time = LIMIT; gen(g); },
+  update(dt, g) {
+    const s = g.s;
+    s.time -= dt;
+    if (s.time <= 0) { s.time = 0; g.over(); return; }
+    if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0) gen(g); }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.wait > 0) return;
+    const c = cellAt(s, x, y);
+    if (c === s.start) { s.path = [s.start]; s.drag = true; }
+    else if (c === s.path[s.path.length - 1]) s.drag = true;
+  },
+  move(x, y, g) {
+    const s = g.s;
+    if (!s.drag || s.wait > 0) return;
+    const c = cellAt(s, x, y), last = s.path[s.path.length - 1];
+    if (c < 0 || c === last) return;
+    if (c === s.path[s.path.length - 2]) { s.path.pop(); return; }
+    if (s.open.has(c) && !s.path.includes(c) && adj(s.n, c, last)) {
+      s.path.push(c);
+      g.beep(300 + s.path.length * 25, 0.03, 'triangle', 0.06);
+      if (s.path.length === s.open.size) {
+        g.score++; s.wait = 0.5; s.drag = false;
+        g.beep(1200, 0.15, 'triangle');
+        g.burst(200, GY + SZ / 2, '#3ddc84', 30, 220);
+      }
+    }
+  },
+  up(x, y, g) { g.s.drag = false; },
+  draw(ctx, g) {
+    const s = g.s, cs = SZ / s.n;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 66, 340, 10, 5); ctx.fill();
+    ctx.fillStyle = s.time < 10 ? '#ff4d6d' : '#4de1ff';
+    g.rr(30, 66, Math.max(0, 340 * s.time / LIMIT), 10, 5); ctx.fill();
+    g.text(`${s.path.length} / ${s.open.size}`, 200, 116, 18, 'rgba(255,255,255,.6)', 'center', 'normal');
+    const ctr = i => [GX + (i % s.n) * cs + cs / 2, GY + Math.floor(i / s.n) * cs + cs / 2];
+    for (const i of s.open) {
+      const [x, y] = ctr(i);
+      ctx.fillStyle = s.path.includes(i) ? (s.wait > 0 ? '#1f6e4a' : '#2b5f7a') : '#1d2140';
+      g.rr(x - cs / 2 + 4, y - cs / 2 + 4, cs - 8, cs - 8, 10); ctx.fill();
+    }
+    ctx.strokeStyle = s.wait > 0 ? '#3ddc84' : '#4de1ff'; ctx.lineWidth = cs * 0.22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    s.path.forEach((i, k) => { const [x, y] = ctr(i); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    const [sx, sy] = ctr(s.start);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(sx, sy, cs * 0.28, 0, Math.PI * 2); ctx.stroke();
+  },
+});
+</script>
+</body>
+</html>

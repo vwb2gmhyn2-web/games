@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>いろ・ことばテスト | 30秒脳トレ</title>
+<meta name="description" content="「あお」と書かれた赤い文字…答えるのは色？言葉？脳がだまされる30秒脳トレゲーム。">
+<meta property="og:title" content="いろ・ことばテスト | 30秒脳トレ">
+<meta property="og:description" content="脳がだまされる30秒テスト。あなたは何問とける？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const COLS = [
+  { n: 'あか', c: '#ff4d6d' }, { n: 'あお', c: '#4d8bff' },
+  { n: 'みどり', c: '#3ddc84' }, { n: 'きいろ', c: '#ffd24a' },
+];
+const BTN = [[30, 380], [210, 380], [30, 490], [210, 490]], BW = 160, BH = 96;
+function next(g) {
+  const s = g.s;
+  s.word = g.ri(0, 3);
+  s.ink = Math.random() < 0.75 ? (s.word + g.ri(1, 3)) % 4 : s.word;
+  s.rule = g.score >= 8 && Math.random() < 0.35 ? 'word' : 'ink';
+  s.pop = 0;
+}
+MG.run({
+  no: '003', key: 'stroop', title: 'いろ・ことばテスト',
+  help: '表示された文字の「色」と同じボタンをタップ。<br>ときどき「言葉」を答えるルールに変わるので注意！<br>まちがえると −3秒。制限時間30秒。',
+  share: s => `「いろ・ことばテスト」で ${s} 問正解！脳がバグる… #脳トレ #ミニゲーム`,
+  fmt: v => v + '問',
+  result: g => g.score >= 30 ? '判定：脳の処理速度、上位レベル！' : g.score >= 20 ? '判定：なかなかの集中力' : '判定：脳がだまされ気味…',
+  reset(g) { g.s.time = 30; g.s.flash = 0; next(g); },
+  update(dt, g) {
+    const s = g.s;
+    s.time -= dt;
+    s.pop = Math.min(1, s.pop + dt * 8);
+    s.flash = Math.max(0, s.flash - dt * 2);
+    if (s.time <= 0) { s.time = 0; g.over(); }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    const i = BTN.findIndex(([bx, by]) => x >= bx && x <= bx + BW && y >= by && y <= by + BH);
+    if (i < 0) return;
+    const ans = s.rule === 'ink' ? s.ink : s.word;
+    if (i === ans) {
+      g.score++;
+      g.beep(800, 0.06);
+      g.burst(BTN[i][0] + BW / 2, BTN[i][1] + BH / 2, COLS[i].c, 10);
+    } else {
+      s.time -= 3; s.flash = 1; g.shake = 8;
+      g.beep(180, 0.15, 'square', 0.12);
+    }
+    next(g);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 66, 340, 10, 5); ctx.fill();
+    ctx.fillStyle = s.time < 8 ? '#ff4d6d' : '#4de1ff';
+    g.rr(30, 66, Math.max(0, 340 * s.time / 30), 10, 5); ctx.fill();
+
+    const isInk = s.rule === 'ink';
+    ctx.fillStyle = isInk ? '#1d2140' : '#5a3a10'; g.rr(60, 110, 280, 48, 24); ctx.fill();
+    g.text(isInk ? '文字の「色」をタップ' : '書いてある「言葉」をタップ', 200, 134, 19, isInk ? '#fff' : '#ffb020');
+
+    g.text(COLS[s.word].n, 200, 260, 84 * (0.8 + 0.2 * s.pop), COLS[s.ink].c);
+
+    BTN.forEach(([bx, by], i) => {
+      ctx.fillStyle = COLS[i].c; g.rr(bx, by, BW, BH, 18); ctx.fill();
+    });
+    if (s.flash > 0) {
+      ctx.fillStyle = `rgba(255,77,109,${0.3 * s.flash})`; ctx.fillRect(0, 0, 400, 600);
+      g.text('−3秒', 200, 330, 28, '#ff4d6d');
+    }
+  },
+});
+</script>
+</body>
+</html>

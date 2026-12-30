@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ミニゴルフ9 | 指で打つゴルフ</title>
+<meta name="description" content="引っぱって離すだけのかんたんミニゴルフ。全9ホールを何打でまわれる？コースは毎回ランダム。">
+<meta property="og:title" content="ミニゴルフ9 | 指で打つゴルフ">
+<meta property="og:description" content="引っぱって打つだけ。9ホール何打でまわれる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const HOLES = 9, MAXS = 6, BR = 8, HR = 13, X0 = 20, X1 = 380, Y0 = 70, Y1 = 580;
+function hole(g) {
+  const s = g.s;
+  s.h++; s.strokes = 0; s.bx = 200; s.by = 530; s.vx = 0; s.vy = 0; s.in = 0;
+  s.hx = g.rand(60, 340); s.hy = g.rand(110, 230);
+  s.walls = [];
+  const n = Math.min(3, 1 + Math.floor(s.h / 3));
+  for (let k = 0, tries = 0; k < n && tries < 100; tries++) {
+    const horiz = Math.random() < 0.6, w = horiz ? g.rand(80, 180) : g.rand(14, 20), h = horiz ? g.rand(14, 20) : g.rand(70, 140);
+    const x = g.rand(X0 + 10, X1 - 10 - w), y = g.rand(260, 470 - h);
+    const near = (px, py, m) => px > x - m && px < x + w + m && py > y - m && py < y + h + m;
+    if (near(s.hx, s.hy, 40) || near(200, 530, 50)) continue;
+    s.walls.push({ x, y, w, h }); k++;
+  }
+}
+MG.run({
+  no: '041', key: 'golf', title: 'ミニゴルフ9',
+  help: '画面のどこかを押して、打ちたい方向と<b>逆</b>に引っぱって離そう。<br>引くほど強く打てるよ。<br>全9ホール、合計打数が少ないほど良い！',
+  lower: true, hud: false,
+  fmt: v => v + '打',
+  result: g => { const d = g.score - 27; return 'パー27 に対して ' + (d > 0 ? '+' + d : d === 0 ? '±0' : d); },
+  share: s => `「ミニゴルフ9」を ${s} でまわった！（パー27） #ミニゴルフ #ミニゲーム`,
+  reset(g) { const s = g.s; s.h = 0; s.drag = null; hole(g); },
+  update(dt, g) {
+    const s = g.s;
+    if (s.in > 0) {
+      s.in -= dt;
+      if (s.in <= 0) { if (s.h >= HOLES) g.over(); else hole(g); }
+      return;
+    }
+    const sp = Math.hypot(s.vx, s.vy);
+    if (sp === 0) return;
+    const steps = Math.max(1, Math.ceil(sp * dt / 4));
+    for (let i = 0; i < steps; i++) {
+      s.bx += s.vx * dt / steps; s.by += s.vy * dt / steps;
+      if (s.bx < X0 + BR) { s.bx = X0 + BR; s.vx = Math.abs(s.vx) * 0.8; }
+      if (s.bx > X1 - BR) { s.bx = X1 - BR; s.vx = -Math.abs(s.vx) * 0.8; }
+      if (s.by < Y0 + BR) { s.by = Y0 + BR; s.vy = Math.abs(s.vy) * 0.8; }
+      if (s.by > Y1 - BR) { s.by = Y1 - BR; s.vy = -Math.abs(s.vy) * 0.8; }
+      for (const w of s.walls) {
+        const cx = g.clamp(s.bx, w.x, w.x + w.w), cy = g.clamp(s.by, w.y, w.y + w.h);
+        const dx = s.bx - cx, dy = s.by - cy;
+        if (dx * dx + dy * dy >= BR * BR) continue;
+        if (Math.abs(dx) > Math.abs(dy)) { s.vx = (dx > 0 ? 1 : -1) * Math.abs(s.vx) * 0.8; s.bx = cx + (dx > 0 ? BR : -BR); }
+        else { s.vy = (dy > 0 ? 1 : -1) * Math.abs(s.vy) * 0.8; s.by = cy + (dy > 0 ? BR : -BR); }
+        g.beep(300, 0.03, 'square', 0.05);
+      }
+      const hd = Math.hypot(s.bx - s.hx, s.by - s.hy);
+      if (hd < HR && Math.hypot(s.vx, s.vy) < 450) {
+        s.vx = s.vy = 0; s.bx = s.hx; s.by = s.hy;
+        g.score += s.strokes; s.in = 1.0;
+        s.msg = s.strokes === 1 ? 'ホールインワン！' : s.strokes === 2 ? 'バーディー！' : s.strokes === 3 ? 'パー' : 'カップイン';
+        g.beep(1100, 0.2, 'triangle'); g.burst(s.hx, s.hy, '#ffd24a', s.strokes === 1 ? 40 : 16, 200);
+        return;
+      }
+    }
+    const f = Math.exp(-1.5 * dt);
+    s.vx *= f; s.vy *= f;
+    if (Math.hypot(s.vx, s.vy) < 10) {
+      s.vx = s.vy = 0;
+      if (s.strokes >= MAXS) { g.score += MAXS + 1; s.in = 1.0; s.msg = 'ギブアップ（+' + (MAXS + 1) + '）'; }
+    }
+  },
+  down(x, y, g) { const s = g.s; if (s.in > 0 || s.vx || s.vy) return; s.drag = { x0: x, y0: y, x, y }; },
+  move(x, y, g) { const d = g.s.drag; if (d) { d.x = x; d.y = y; } },
+  up(x, y, g) {
+    const s = g.s, d = s.drag;
+    s.drag = null;
+    if (!d) return;
+    const dx = d.x0 - d.x, dy = d.y0 - d.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 10) return;
+    const pw = Math.min(len, 160) * 5.2;
+    s.vx = dx / len * pw; s.vy = dy / len * pw;
+    s.strokes++;
+    g.beep(500, 0.05, 'triangle', 0.1);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#1f6e4a'; g.rr(X0, Y0, X1 - X0, Y1 - Y0, 16); ctx.fill();
+    g.text(`HOLE ${s.h} / ${HOLES}`, 30, 40, 15, 'rgba(255,255,255,.7)', 'left');
+    g.text(`この穴 ${s.strokes}打 ・ 合計 ${g.score}打`, 370, 40, 14, 'rgba(255,255,255,.7)', 'right', 'normal');
+    ctx.fillStyle = '#8a6a3c';
+    for (const w of s.walls) { g.rr(w.x, w.y, w.w, w.h, 4); ctx.fill(); }
+    ctx.fillStyle = '#05060f'; ctx.beginPath(); ctx.arc(s.hx, s.hy, HR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(s.hx, s.hy); ctx.lineTo(s.hx, s.hy - 46); ctx.stroke();
+    ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.moveTo(s.hx, s.hy - 46); ctx.lineTo(s.hx + 22, s.hy - 39); ctx.lineTo(s.hx, s.hy - 32); ctx.fill();
+    if (s.drag) {
+      const dx = s.drag.x0 - s.drag.x, dy = s.drag.y0 - s.drag.y, len = Math.min(Math.hypot(dx, dy), 160);
+      if (len > 10) {
+        const k = len / Math.hypot(dx, dy);
+        ctx.strokeStyle = `rgba(255,255,255,${0.4 + len / 320})`; ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(s.bx, s.by); ctx.lineTo(s.bx + dx * k, s.by + dy * k); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+    if (!(s.in > 0 && Math.hypot(s.bx - s.hx, s.by - s.hy) < 1)) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.bx, s.by, BR, 0, Math.PI * 2); ctx.fill();
+    }
+    if (s.in > 0) g.text(s.msg, 200, 320, 30, '#ffd24a');
+  },
+});
+</script>
+</body>
+</html>

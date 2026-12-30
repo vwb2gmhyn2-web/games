@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>グラビティ・フリップ | 30秒ミニゲーム</title>
+<meta name="description" content="タップで重力が反転！床と天井を行き来して障害物をかわすワンタップアクション。">
+<meta property="og:title" content="グラビティ・フリップ | 30秒ミニゲーム">
+<meta property="og:description" content="タップで重力反転。床と天井を行き来しろ。">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const FLOOR = 470, CEIL = 150, PX = 90, PS = 26, GRAV = 2600;
+MG.run({
+  no: '026', key: 'gravity', title: 'グラビティ・フリップ',
+  help: 'タップで重力が反転！<br>床と天井を行き来して、赤いブロックをかわそう。',
+  share: s => `「グラビティ・フリップ」で ${s} 個かわした！ #ミニゲーム`,
+  reset(g) { const s = g.s; s.y = FLOOR - PS; s.vy = 0; s.gd = 1; s.obs = []; s.next = 1; s.scroll = 0; },
+  update(dt, g) {
+    const s = g.s, spd = Math.min(560, 260 + g.t * 7);
+    s.scroll += spd * dt;
+    s.vy += GRAV * s.gd * dt; s.y += s.vy * dt;
+    if (s.y > FLOOR - PS) { s.y = FLOOR - PS; s.vy = 0; }
+    if (s.y < CEIL) { s.y = CEIL; s.vy = 0; }
+    s.next -= dt;
+    if (s.next <= 0) {
+      s.next = Math.max(0.6, g.rand(0.8, 1.4) - g.t * 0.01);
+      const top = Math.random() < 0.5, h = g.rand(40, 130), w = g.rand(26, 60);
+      s.obs.push({ x: 420, w, h, y: top ? CEIL : FLOOR - h, top });
+    }
+    for (const o of s.obs) {
+      o.x -= spd * dt;
+      if (!o.passed && o.x + o.w < PX) { o.passed = true; g.score++; g.beep(640, 0.04); }
+      if (PX + 3 < o.x + o.w && PX + PS - 3 > o.x && s.y + 3 < o.y + o.h && s.y + PS - 3 > o.y) {
+        g.burst(PX + PS / 2, s.y + PS / 2, '#4de1ff', 30, 200); g.over(); return;
+      }
+    }
+    s.obs = s.obs.filter(o => o.x > -80);
+  },
+  down(x, y, g) { g.s.gd *= -1; g.beep(g.s.gd > 0 ? 400 : 600, 0.05, 'triangle', 0.08); },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#151833'; ctx.fillRect(0, CEIL, 400, FLOOR - CEIL);
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, CEIL - 3, 400, 3); ctx.fillRect(0, FLOOR, 400, 3);
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    for (let x = -(s.scroll % 50); x < 400; x += 50) { ctx.fillRect(x, CEIL - 14, 20, 3); ctx.fillRect(x, FLOOR + 12, 20, 3); }
+    ctx.fillStyle = '#ff4d6d';
+    for (const o of s.obs) { g.rr(o.x, o.y, o.w, o.h, 5); ctx.fill(); }
+    if (g.state !== 'over') {
+      ctx.fillStyle = '#4de1ff'; ctx.shadowColor = '#4de1ff'; ctx.shadowBlur = 12;
+      g.rr(PX, s.y, PS, PS, 6); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0e1020';
+      const ey = s.gd > 0 ? s.y + 9 : s.y + PS - 12;
+      ctx.fillRect(PX + 15, ey, 4, 4); ctx.fillRect(PX + 21, ey, 4, 4);
+    }
+    g.text('タップで重力反転', 200, 540, 15, 'rgba(255,255,255,.35)', 'center', 'normal');
+  },
+});
+</script>
+</body>
+</html>

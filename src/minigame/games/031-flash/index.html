@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>しゅんかん記憶 | いくつあった？</title>
+<meta name="description" content="一瞬だけ表示される点の数を当てる瞬間記憶ゲーム。何問連続で正解できる？">
+<meta property="og:title" content="しゅんかん記憶 | いくつあった？">
+<meta property="og:description" content="一瞬だけ見える点、いくつあった？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const BTN = [[30, 420], [210, 420], [30, 500], [210, 500]], BW = 160, BH = 66;
+function gen(g) {
+  const s = g.s;
+  s.n = g.ri(3 + Math.floor(g.score / 2), 6 + g.score);
+  s.dots = [];
+  for (let k = 0; s.dots.length < s.n && k < 3000; k++) {
+    const x = g.rand(60, 340), y = g.rand(130, 370);
+    if (s.dots.every(d => Math.hypot(d.x - x, d.y - y) > 26)) s.dots.push({ x, y });
+  }
+  s.n = s.dots.length;
+  const opts = new Set([s.n]);
+  while (opts.size < 4) { const v = s.n + g.ri(-3, 3); if (v > 0) opts.add(v); }
+  s.opts = [...opts].sort((a, b) => a - b);
+  s.phase = 'show'; s.pt = Math.max(0.35, 0.8 - g.score * 0.03);
+}
+MG.run({
+  no: '031', key: 'flash', title: 'しゅんかん記憶',
+  help: '一瞬だけ点が表示されるよ。<br>いくつあったか、4つの中から選ぼう。<br>まちがえたら終了！',
+  fmt: v => v + '問',
+  share: s => `「しゅんかん記憶」で ${s} 連続正解！一瞬で数えられる？ #ミニゲーム`,
+  result: g => `正解は ${g.s.n} 個でした`,
+  reset(g) { g.s.wait = 0.6; g.s.phase = 'ready'; g.s.n = 0; g.s.dots = []; g.s.opts = []; },
+  update(dt, g) {
+    const s = g.s;
+    if (s.phase === 'ready') { s.wait -= dt; if (s.wait <= 0) gen(g); }
+    else if (s.phase === 'show') { s.pt -= dt; if (s.pt <= 0) s.phase = 'ask'; }
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.phase !== 'ask') return;
+    const i = BTN.findIndex(([bx, by]) => x >= bx && x <= bx + BW && y >= by && y <= by + BH);
+    if (i < 0) return;
+    if (s.opts[i] === s.n) {
+      g.score++; g.beep(900, 0.08);
+      g.burst(BTN[i][0] + BW / 2, BTN[i][1] + BH / 2, '#3ddc84', 14);
+      s.phase = 'ready'; s.wait = 0.5;
+    } else g.over();
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    ctx.fillStyle = '#1d2140'; g.rr(30, 110, 340, 280, 18); ctx.fill();
+    if (s.phase === 'show') {
+      ctx.fillStyle = '#ffd24a';
+      for (const d of s.dots) { ctx.beginPath(); ctx.arc(d.x, d.y, 10, 0, Math.PI * 2); ctx.fill(); }
+    } else if (s.phase === 'ask') {
+      g.text('いくつあった？', 200, 250, 28, 'rgba(255,255,255,.8)');
+    } else g.text('よーく見て…', 200, 250, 22, 'rgba(255,255,255,.4)');
+    if (s.phase === 'ask') {
+      BTN.forEach(([bx, by], i) => {
+        ctx.fillStyle = '#2b3170'; g.rr(bx, by, BW, BH, 14); ctx.fill();
+        g.text(s.opts[i], bx + BW / 2, by + BH / 2, 30);
+      });
+    }
+  },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>サイズぴったり | 目分量テスト</title>
+<meta name="description" content="大きくなっていく図形を、点線の枠とぴったり同じ大きさで止めよう。10回の合計で目分量を測定。">
+<meta property="og:title" content="サイズぴったり | 目分量テスト">
+<meta property="og:description" content="枠とぴったり同じサイズで止められる？">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+<script src="../common.js"></script>
+<script>
+const ROUNDS = 10, CX = 200, CY = 320;
+function round(g) {
+  const s = g.s;
+  s.r++; s.T = g.rand(60, 150); s.size = 0; s.v = 110 + s.r * 14; s.stopped = false; s.wt = 0;
+  s.sq = s.r % 2 === 0;
+}
+function shape(ctx, g, sq, r) {
+  ctx.beginPath();
+  if (sq) ctx.rect(CX - r, CY - r, r * 2, r * 2); else ctx.arc(CX, CY, r, 0, Math.PI * 2);
+}
+MG.run({
+  no: '038', key: 'size', title: 'サイズぴったり',
+  help: '図形がだんだん大きくなるよ。<br>点線の枠とぴったり同じ大きさでタップ！<br>全10回、ズレが小さいほど高得点。',
+  fmt: v => v + '点',
+  share: s => `「サイズぴったり」で ${s}（1000点満点）！目分量には自信ある #ミニゲーム`,
+  result: g => g.score >= 850 ? '判定：定規いらず' : g.score >= 650 ? '判定：いい目してる' : '判定：だいたい派',
+  reset(g) { const s = g.s; s.r = 0; s.pts = 0; round(g); },
+  update(dt, g) {
+    const s = g.s;
+    if (s.stopped) {
+      s.wt -= dt;
+      if (s.wt <= 0) { if (s.r >= ROUNDS) g.over(); else round(g); }
+      return;
+    }
+    s.size += s.v * dt;
+    if (s.size > s.T + 70) this.down(0, 0, g);
+  },
+  down(x, y, g) {
+    const s = g.s;
+    if (s.stopped) return;
+    s.stopped = true; s.wt = 1.0;
+    const diff = Math.abs(s.size - s.T);
+    s.pts = Math.max(0, Math.round(100 - diff * 4));
+    g.score += s.pts;
+    g.beep(s.pts >= 90 ? 1200 : s.pts >= 60 ? 800 : 300, 0.12, 'triangle');
+    if (s.pts >= 90) g.burst(CX, CY, '#ffd24a', 24, 200);
+  },
+  draw(ctx, g) {
+    const s = g.s;
+    g.text(`${Math.min(s.r, ROUNDS)} / ${ROUNDS}`, 200, 90, 16, 'rgba(255,255,255,.6)', 'center', 'normal');
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]);
+    shape(ctx, g, s.sq, s.T); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = s.stopped ? (s.pts >= 90 ? 'rgba(255,210,74,.55)' : s.pts >= 60 ? 'rgba(61,220,132,.5)' : 'rgba(255,77,109,.5)') : 'rgba(77,225,255,.45)';
+    shape(ctx, g, s.sq, s.size); ctx.fill();
+    if (s.stopped) g.text(`+${s.pts}`, 200, 520, 36, s.pts >= 90 ? '#ffd24a' : '#fff');
+    else g.text('ぴったりでタップ', 200, 520, 16, 'rgba(255,255,255,.4)', 'center', 'normal');
+  },
+});
+</script>
+</body>
+</html>
