@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>5日で建てろ！</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+<style>:root{--ink:#22304a;--paper:#fffdf6;--org:#ff7a1a;--red:#d8322a;--blue:#1f6fd0}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#a8d8f0;color:var(--ink);font:800 16px/1.45 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage{position:fixed;inset:0;touch-action:none}#stage canvas{display:block}
+button{font:800 17px/1.25 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:10px 18px;min-height:48px;cursor:pointer;box-shadow:0 4px 0 var(--ink);touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button.big{background:var(--org);color:#fff;font-size:25px;padding:14px 34px}
+button.red{background:var(--red);color:#fff}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;justify-content:center;pointer-events:none;font-variant-numeric:tabular-nums}
+#hud>div{background:var(--paper);border:3px solid var(--ink);border-radius:13px;padding:4px 12px}
+#hud small{display:block;font-size:13px;line-height:1.2}
+#clock b,#paper b{font-weight:900;font-size:26px;line-height:1.1}
+#clock.late{background:#2d3560;color:#ffe08a}
+#paper{text-align:right;min-width:96px}#paper.many b{color:var(--red)}
+#bill{flex:0 1 420px;min-width:0}#floors{display:flex;gap:4px;padding:5px 0 3px}
+#floors i{flex:1;height:13px;border-radius:4px;background:linear-gradient(90deg,#7c8794 var(--p,0%),#dcd9cd var(--p,0%))}#floors i.ok{background:#2fa35b}#floors i:nth-child(2n){margin-right:5px}
+#todo{word-break:auto-phrase;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+#marks>*{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap}
+.mk{background:var(--paper);border:2.5px solid var(--ink);border-radius:11px;padding:1px 9px;font-size:14px;line-height:1.5}
+.mk.bad{background:var(--red);color:#fff;border-color:#7e130e}.mk.hot{background:#ffd23e}.mk.dim{opacity:.75;font-size:13px}
+.mk u{display:block;height:5px;border-radius:3px;margin:0 0 3px;background:linear-gradient(90deg,var(--org) var(--p,0%),#d9d4c4 var(--p,0%))}
+.fl{font-weight:900;font-size:22px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;animation:fl 1.5s both}.fl.bad{color:#ff9384}.fl.good{color:#a8f5a0}
+@keyframes fl{0%{opacity:0;margin-top:14px}12%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-34px}}
+#band{position:fixed;left:-4%;right:-4%;top:27%;padding:13px 20px;background:var(--org);color:#fff;text-align:center;rotate:-2deg;border-block:5px solid var(--ink);pointer-events:none;animation:band .28s both}
+#band small{display:block;font-size:16px}#band b{font-weight:900;font-size:clamp(28px,7vw,46px);line-height:1.2}#band.bad{background:var(--red)}#band.rain{background:var(--blue)}
+@keyframes band{from{translate:-100% 0}}
+#ask,#desk{position:fixed;left:50%;translate:-50% 0;background:var(--paper);border:4px solid var(--ink);border-radius:18px;padding:12px 16px 14px;text-align:center}
+#ask{top:calc(96px + env(safe-area-inset-top));width:min(92vw,430px);animation:drop .2s both}@keyframes drop{from{opacity:0;margin-top:-22px}}
+#askw{font-size:14px;color:var(--blue)}#askt{font-size:19px;line-height:1.35;margin:1px 0 10px;text-wrap:balance}
+#askv{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}#askv i{width:23px;height:30px;border-radius:4px;background:repeating-linear-gradient(90deg,#a5502c 0 3px,#d1794d 3px 6px);border:2px solid var(--ink)}#askv.wood i{background:repeating-linear-gradient(#e2b56d 0 5px,#c6924a 5px 7px)}#askv:not(:empty){margin-bottom:11px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{padding:9px 8px}
+#askb{display:block;height:6px;border-radius:3px;margin-top:12px;background:var(--org);transform-origin:left}
+#desk{top:50%;translate:-50% -46%;width:min(90vw,350px)}
+#sheet{background:#fff;border:2px solid #b9c0cb;padding:9px 16px 14px;text-align:left;min-height:168px;position:relative;font-size:16px}
+#sheet h3{text-align:center;font-size:20px;border-bottom:2px solid var(--ink);margin-bottom:6px}#sheet p{border-bottom:1px solid #cfd5dd;padding:3px 0}#sheet p span{display:inline-block;width:4.4em;color:#66738a;font-size:14px}
+#sheet em{position:absolute;right:14px;bottom:8px;width:52px;height:52px;border:4px solid var(--red);border-radius:50%;color:var(--red);font:900 21px/44px "M PLUS Rounded 1c",sans-serif;text-align:center;rotate:-14deg;animation:st .12s both}@keyframes st{from{scale:2;opacity:0}}
+#deskn{margin:6px 0 8px;font-size:18px}#deskh{font-size:14px;margin-top:8px}#sta{font-size:22px}
+#order{position:fixed;left:50%;translate:-50% 0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#order button{padding:6px 14px;font-size:16px;line-height:1.2;min-width:84px}#order small{display:inline-block;margin-right:4px;font-size:12px;opacity:.65}#order b{display:block;font-size:13px;color:var(--blue)}#order button.low{background:#ffe08a}
+#act{position:fixed;right:22px;bottom:calc(24px + env(safe-area-inset-bottom));width:122px;height:122px;border-radius:50%;padding:6px;background:#ffd23e;font-weight:900;font-size:19px;line-height:1.15;overflow:hidden;touch-action:none}
+#act.none{opacity:.45}#act i{position:absolute;inset:auto 0 0;height:var(--p,0%);background:var(--org)}#act span{position:relative}
+#stick{position:fixed;left:18px;bottom:calc(24px + env(safe-area-inset-bottom));width:134px;height:134px;border-radius:50%;background:rgba(255,253,246,.5);border:3px solid var(--ink);touch-action:none}#stick i{position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;background:var(--ink)}
+.touch #order{bottom:calc(172px + env(safe-area-inset-bottom))}.touch #order small{display:none}
+#mute{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:13px;padding:4px 10px;min-height:40px;border-width:2px}.touch:not(.title) #mute{display:none}
+#modal,#title{position:fixed;inset:0;overflow-y:auto;display:flex;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#modal{background:rgba(24,32,62,.62)}
+#card{margin:auto;width:100%;max-width:520px;background:var(--paper);border:4px solid var(--ink);border-radius:20px;padding:20px}
+#card h2{font-weight:900;font-size:29px;line-height:1.25;text-wrap:balance}#card>p{margin:6px 0 10px}
+#card .row{display:flex;justify-content:space-between;gap:12px;border-top:2px dotted #b9b39f;padding:6px 0;font-variant-numeric:tabular-nums}
+#card h3{margin:14px 0 8px;font-size:18px}
+.pick{display:grid;gap:10px}.pick button{text-align:left;display:grid;grid-template-columns:54px 1fr;gap:0 12px;align-items:center}.pick button svg{grid-row:1/3;width:54px;height:54px}.pick b{font-size:19px}.pick span{font-size:14px;line-height:1.35}
+#card .go{display:grid;gap:12px;margin-top:16px}
+#title{align-items:center;background:linear-gradient(90deg,rgba(255,253,246,.9),rgba(255,253,246,0) 62%)}
+#title>div{width:100%;max-width:1080px;margin:auto;display:grid;gap:14px;justify-items:start}
+.tab{background:var(--ink);color:#fff;border-radius:8px;padding:4px 14px;font-size:18px}
+#title h1{font-weight:900;font-size:clamp(62px,15vw,128px);line-height:.98;color:var(--org);-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;letter-spacing:-.02em}
+#lead{font-size:17px;word-break:auto-phrase;text-wrap:pretty}
+#tired{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#12172e 115%)}
+@media(orientation:portrait){#title{background:linear-gradient(rgba(255,253,246,0) 25%,rgba(255,253,246,.94) 62%);align-items:flex-end}#title>div{margin:auto 0 2vh}#clock b,#paper b{font-size:21px}#hud>div{padding:3px 9px}#paper{min-width:82px}#act{width:112px;height:112px;right:16px}}
+@media(max-height:480px){.touch #order{bottom:12px}#ask{top:66px;padding:8px 14px}#band{top:20%}#title h1{font-size:58px}#title>div{gap:8px}}
+@media(prefers-reduced-motion:reduce){#band,#ask,#sheet em{animation:none}}
+#survey{position:fixed;left:50%;translate:-50% 0;top:calc(92px + env(safe-area-inset-top));text-align:center;animation:drop .2s both}#svc{display:block;width:min(300px,46vh);height:auto;margin:auto;filter:drop-shadow(0 6px 0 rgba(34,48,74,.35))}#svt{display:inline-block;margin-top:8px;background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:4px 14px;font-size:16px}#askv canvas{width:100%;max-width:380px;border:3px solid var(--ink);border-radius:8px}.ct{width:100%;height:auto;background:#fff;border:2px solid #b9c0cb;border-radius:8px;font-size:13px;font-weight:800;fill:var(--ink)}
+</style><meta property="og:type" content="website">
+<meta property="og:title" content="5日で建てろ！">
+<meta property="og:description" content="施工管理のアクションゲーム。">
+<meta property="og:url" content="https://vwb2gmhyn2-web.github.io/games/itsuka/">
+<meta property="og:image" content="https://vwb2gmhyn2-web.github.io/games/thumbs/itsuka.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="施工管理のアクションゲーム。">
+</head>
+<body class="title">
+<div id="stage" aria-label="工事現場"></div>
+<div id="tired"></div>
+<div id="marks"></div>
+<div id="hud" hidden>
+  <div id="clock"><small id="day">1日目</small><b id="now">8:00</b></div>
+  <div id="bill"><div id="floors" aria-label="工事の進み具合"></div><p id="todo"></p></div>
+  <div id="paper"><small>書類</small><b id="pn">0枚</b><small id="home"></small></div>
+</div>
+<div id="band" hidden><small></small><b></b></div>
+<div id="ask" hidden><p id="askw"></p><p id="askt"></p><div id="askv"></div><div class="two"><button id="qa"></button><button id="qb"></button></div><i id="askb"></i></div>
+<div id="survey" hidden><canvas id="svc" width="300" height="300"></canvas><p id="svt"></p></div>
+<div id="desk" hidden><div id="sheet"></div><p id="deskn"></p><div class="two"><button id="ret">戻す</button><button id="sta" class="red">ハンコ</button></div><p id="deskh">記入もれは、戻す</p></div>
+<div id="order" hidden><button id="o1"><small>1</small>鉄筋<b></b></button><button id="o2"><small>2</small>型枠<b></b></button><button id="o3"><small>3</small>生コン<b></b></button></div>
+<button id="act" hidden><i></i><span></span></button>
+<div id="stick" hidden><i></i></div>
+<button id="mute" aria-label="音の入り切り">音あり</button>
+<div id="modal" hidden><div id="card"></div></div>
+<div id="title"><div><p class="tab">監督は、あんた1人だけ</p><h1>5日で<br>建てろ！</h1><p id="lead">測って、撮って、確かめて、4階建てを完成させろ。<br>作るのは職人、決めるのは監督。<br>失敗は、ぜんぶ書類になる。終わるまで帰れない。</p><button id="go" class="big">現場に出る</button><button id="cont" hidden>続きから</button><p id="best"></p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>// 形。人、車、道具、建物、まわりの町。1つの形は、色つきの1メッシュにまとめる
+(function () {
+  const T = THREE, H = Math.PI / 2, mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78 }), C = new T.Color();
+  class B {
+    constructor() { this.p = []; this.n = []; this.c = []; }
+    add(g, c, p, r, s) { g = g.index ? g.toNonIndexed() : g; const m = new T.Matrix4().compose(new T.Vector3(...(p || [0, 0, 0])), new T.Quaternion().setFromEuler(new T.Euler(...(r || [0, 0, 0]))), Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s || 1, s || 1, s || 1)); g.applyMatrix4(m); const a = g.attributes, k = C.set(c).convertSRGBToLinear(); for (let i = 0; i < a.position.count; i++) { this.p.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i)); this.n.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); this.c.push(k.r, k.g, k.b); } return this; }
+    box(w, h, d, x, y, z, c, r) { return this.add(new T.BoxGeometry(w, h, d), c, [x, y, z], r); }
+    cyl(a, b, h, x, y, z, c, r, n) { return this.add(new T.CylinderGeometry(a, b, h, n || 18), c, [x, y, z], r); }
+    ball(r, x, y, z, c, s) { return this.add(new T.SphereGeometry(r, 22, 16), c, [x, y, z], null, s); }
+    round(w, h, d, r, x, y, z, c, ro) { const s = new T.Shape(), a = w / 2 - r, b = h / 2 - r, q = r * .8; s.moveTo(-a + q, -b); s.lineTo(a - q, -b); s.quadraticCurveTo(a, -b, a, -b + q); s.lineTo(a, b - q); s.quadraticCurveTo(a, b, a - q, b); s.lineTo(-a + q, b); s.quadraticCurveTo(-a, b, -a, b - q); s.lineTo(-a, -b + q); s.quadraticCurveTo(-a, -b, -a + q, -b); const g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, d - r * 2), bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 3, curveSegments: 4 }); g.translate(0, 0, -d / 2 + r); return this.add(g, c, [x, y, z], ro); }
+    cap(r, l, x, y, z, c, ro) { this.cyl(r, r, l, x, y, z, c, ro, 14); const v = new T.Vector3(0, l / 2, 0).applyEuler(new T.Euler(...(ro || [0, 0, 0]))); this.ball(r, x + v.x, y + v.y, z + v.z, c); return this.ball(r, x - v.x, y - v.y, z - v.z, c); }
+    done(cast) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); const m = new T.Mesh(g, mat); m.castShadow = cast !== false; m.receiveShadow = true; return m; }
+  }
+  const mk = (f, cast) => { const b = new B(); f(b); return b.done(cast); };
+
+  // 人。前は +z
+  function man(o) {
+    const g = new T.Group(), SK = o.skin || 0xf3c49c, hip = g.hip = new T.Group(); g.add(hip);
+    g.body = mk(b => { b.round(.5, .52, .34, .13, 0, .78, 0, o.shirt); if (o.vest) { b.round(.53, .44, .37, .12, 0, .79, 0, o.vest); for (const s of [-1, 1]) b.box(.055, .43, .385, s * .13, .79, 0, 0xf4f7d0); b.box(.54, .055, .385, 0, .69, 0, 0xf4f7d0); } b.round(.47, .16, .33, .07, 0, .53, 0, o.pants); b.box(.49, .07, .35, 0, .6, 0, 0x5b3c22); if (o.board) b.box(.3, .38, .03, -.34, .72, .2, 0x2f8a5a, [0, -.4, 0]); });
+    g.head = mk(b => { b.ball(.33, 0, 1.31, 0, SK, [1, .94, .95]); for (const s of [-1, 1]) { b.ball(.045, s * .125, 1.3, .295, 0x1f2430, [1, 1.35, .6]); b.ball(.014, s * .125 + .015, 1.325, .322, 0xffffff); b.ball(.05, s * .21, 1.215, .245, 0xf09a80, [1, .65, .4]); b.ball(.06, s * .325, 1.29, 0, SK); b.box(.09, .02, .02, s * .13, 1.4, .3, 0x3a2a20, [0, 0, s * (o.brow || .12)]); } b.ball(.035, 0, 1.25, .325, 0xe9ae86); b.cap(.013, .07, 0, 1.17, .295, 0x9a3b30, [0, 0, H]); if (o.beard) b.ball(.2, 0, 1.13, .13, 0x4a3a30, [1.2, .5, .9]); b.add(new T.SphereGeometry(.37, 24, 12, 0, 7, 0, H), o.hat, [0, 1.37, -.01], null, [1, .92, 1.06]); b.cyl(.375, .39, .05, 0, 1.38, -.01, o.hat, null, 26); b.round(.42, .035, .2, .015, 0, 1.37, .4, o.hat, [.12, 0, 0]); b.box(.05, .03, .6, 0, 1.7, -.02, o.hat); if (o.line) b.cyl(.381, .391, .045, 0, 1.43, -.01, o.line, null, 26); if (o.badge) { b.box(.13, .045, .02, 0, 1.55, .335, 0x1d9a55, [-.5, 0, 0]); b.box(.045, .13, .02, 0, 1.55, .335, 0x1d9a55, [-.5, 0, 0]); } });
+    const arm = s => { const p = new T.Group(); p.position.set(s * .29, .96, 0); p.add(mk(b => { b.cap(.085, .2, 0, -.13, 0, o.shirt); b.ball(.1, 0, -.35, 0, 0xf6f4ec); if (s > 0 && o.point) b.cap(.032, .1, 0, -.46, .0, 0xf6f4ec); if (s > 0 && o.tool) { b.box(.04, .3, .04, 0, -.38, .13, 0xb07a40, [H, 0, 0]); b.box(.09, .09, .17, 0, -.38, .28, 0x59626d); } })); return p; }; g.al = arm(-1); g.ar = arm(1);
+    const leg = s => { const p = new T.Group(); p.position.set(s * .125, .5, 0); p.add(mk(b => { b.cap(.1, .2, 0, -.18, 0, o.pants); b.round(.19, .15, .32, .06, 0, -.425, .045, 0x26272b); })); return p; }; g.ll = leg(-1); g.lr = leg(1); hip.add(g.body, g.head, g.al, g.ar, g.ll, g.lr); g.ph = Math.random() * 6; return g;
+  }
+  // 動き。sp: 速さ、act: 何をしているか
+  function anim(g, dt, sp, act, t) {
+    g.ph += dt * (4 + sp * 2.3); const w = Math.min(1, sp / 3), s = Math.sin(g.ph), L = (o, x, z) => { o.rotation.x += (x - o.rotation.x) * Math.min(1, dt * 18); if (z !== undefined) o.rotation.z += (z - o.rotation.z) * Math.min(1, dt * 18); }; L(g.ll, s * .95 * w); L(g.lr, -s * .95 * w); g.hip.position.y = Math.abs(Math.cos(g.ph)) * .09 * w + (w ? 0 : Math.sin(t * 2.4 + g.ph) * .008); g.hip.rotation.x += ((w * .16) - g.hip.rotation.x) * .2;
+    if (act === 'yoshi') { L(g.ar, -1.62, 0); L(g.al, .1, -.5); } else if (act === 'work') { L(g.ar, -1 + Math.sin(t * 11 + g.ph * .1) * .75, 0); L(g.al, -.7, 0); g.hip.rotation.x = .3; } else if (act === 'photo') { L(g.ar, -1.45, -.35); L(g.al, -1.45, .35); } else if (act === 'write') { L(g.ar, -1 + Math.abs(Math.sin(t * 9)) * .25, -.2); L(g.al, -.9, .2); } else if (act === 'cheer') { L(g.ar, -2.9 + Math.sin(t * 12) * .2, .2); L(g.al, -2.9 - Math.sin(t * 12) * .2, -.2); g.hip.position.y = Math.abs(Math.sin(t * 7)) * .22; } else if (act === 'fall') { g.hip.rotation.x = 1.4; g.hip.position.y = .1; L(g.ar, -2.6); L(g.al, -2.6); } else { L(g.ar, -s * .9 * w, 0); L(g.al, s * .9 * w, 0); }
+  }
+
+  const wheel = (b, x, y, z, r) => { b.cyl(r, r, .3, x, y, z, 0x25272c, [0, 0, H], 24); b.cyl(r * .5, r * .5, .32, x, y, z, 0xc9ced4, [0, 0, H], 16); };
+  // 車。前は -z
+  function truck(kind) {
+    const g = new T.Group(), col = kind === 'mix' ? 0x2f77c9 : kind === 're' ? 0xe05a35 : 0x3da06a; g.add(mk(b => { b.box(1.9, .24, 5.4, 0, .72, .2, 0x3b4048); b.round(2.05, 1.65, 1.6, .16, 0, 1.55, -2.15, col); b.box(1.8, .66, .05, 0, 1.92, -2.95, 0x28384a); for (const s of [-1, 1]) { b.box(.05, .55, .8, s * 1.02, 1.92, -2.25, 0x28384a); b.ball(.13, s * .72, 1.08, -2.95, 0xfff3b8, [1, 1, .4]); b.box(.1, .34, .16, s * 1.17, 1.9, -2.8, 0x22262c); for (const z of [-2, 1, 2]) wheel(b, s * .85, .45, z, .45); } b.box(2.06, .22, .1, 0, .78, -2.98, 0xe9e7df); if (kind !== 'mix') { b.box(2.1, .12, 3.9, 0, .92, .85, 0x8b9099); for (const s of [-1, 1]) b.box(.06, .4, 3.9, s * 1.03, 1.15, .85, col); b.box(2.1, .8, .08, 0, 1.4, -1.1, 0x8b9099); } }));
+    if (kind === 'mix') { const d = g.drum = mk(b => { b.cyl(.95, .62, 1.3, 0, .95, 0, 0xf2efe6, null, 28); b.cyl(1.02, .95, .9, 0, -.12, 0, 0xf2efe6, null, 28); b.cyl(.62, 1.02, .8, 0, -.96, 0, 0xf2efe6, null, 28); for (let i = 0; i < 26; i++) { const a = i * .42, y = -1.2 + i * .1, r = y < -.56 ? 1.02 - (-.56 - y) * .5 : y < .33 ? .99 : 1.0 - (y - .33) * .27; b.box(.17, .15, .06, Math.sin(a) * (r + .01), y, Math.cos(a) * (r + .01), 0xf28a2c, [0, a, .3]); } }); d.position.set(0, 1.95, .85); d.rotation.x = H - .2; g.add(d); } else { g.load = mk(b => { for (let i = 0; i < 4; i++) bundle(b, kind, (i % 2 - .5) * .95, 1.12 + (i >> 1) * .32, .85); }); g.add(g.load); } return g;
+  }
+  function bundle(b, kind, x, y, z) { if (kind === 're') { for (let i = 0; i < 9; i++) b.cyl(.045, .045, 3.2, x + (i % 5 - 2) * .1, y + (i / 5 | 0) * .09, z, 0xb0552e, [H, 0, 0], 7); for (const s of [-1, 1]) b.box(.52, .2, .05, x, y + .05, z + s, 0xf0d23c); } else for (let i = 0; i < 4; i++) b.box(.82, .06, 1.9, x, y + i * .07, z, i % 2 ? 0xeabf78 : 0xdcab5e); }
+
+  const HAZ = {
+    nail: { n: 'クギの出た板', f: b => { b.box(1, .07, .22, 0, .06, 0, 0xe3b36a); b.box(.5, .07, .2, .1, .11, .18, 0xd4a052, [0, .5, 0]); for (let i = 0; i < 4; i++) b.cyl(.014, .014, .22, -.35 + i * .23, .19, 0, 0xd0d6dc, null, 6); } },
+    cone: { n: '倒れたコーン', f: b => { b.cyl(.04, .2, .72, 0, .2, 0, 0xf2542d, [H - .2, 0, .5], 18); b.box(.46, .05, .46, -.17, .22, -.34, 0xf2542d, [H - .2, 0, .5]); b.cyl(.1, .14, .16, 0, .2, 0, 0xffffff, [H - .2, 0, .5], 18); } },
+    cord: { n: '出しっぱなしのコード', f: b => { const p = []; for (let i = 0; i < 9; i++) p.push(new T.Vector3(-.9 + i * .22, .05, Math.sin(i * 1.7) * .34)); b.add(new T.TubeGeometry(new T.CatmullRomCurve3(p), 50, .036, 6), 0xff8a1f); b.cyl(.24, .24, .22, 1, .24, .1, 0x2a2f38, [H, 0, 0]); } },
+    hole: { n: 'フタのない穴', f: b => { b.box(.95, .03, .95, 0, .025, 0, 0xf0c52e); b.box(.76, .035, .76, 0, .032, 0, 0x14161c); } },
+    can: { n: '倒れたペンキ', f: b => { b.cyl(.5, .5, .015, .25, .02, 0, 0x4fb3e8, null, 22); b.cyl(.28, .28, .016, .72, .021, .2, 0x4fb3e8, null, 18); b.cyl(.19, .19, .34, -.25, .2, 0, 0xe9ebee, [H, 0, 1.2]); } }
+  };
+  // 工区1つ分。w×d の床に柱が6本
+  const COL = [[-2.3, -3.2], [2.3, -3.2], [-2.3, 0], [2.3, 0], [-2.3, 3.2], [2.3, 3.2]], FH = 2.6;
+  const rebar = () => mk(b => { for (const [x, z] of COL) { for (const i of [-1, 1]) for (const j of [-1, 1]) b.cyl(.03, .03, FH + .35, x + i * .15, FH / 2 + .17, z + j * .15, 0xb0552e, null, 6); for (let k = 0; k < 6; k++) b.box(.36, .035, .36, x, .25 + k * .42, z, 0x9c4826); } for (let i = 0; i < 12; i++) b.box(5.6, .035, .035, 0, .07, -3.75 + i * .68, 0xb0552e); for (let i = 0; i < 9; i++) b.box(.035, .035, 7.7, -2.7 + i * .675, .1, 0, 0xa34c28); });
+  // 墨。柱の位置と通り芯
+  const sumi = () => mk(b => { for (const x of [-2.3, 2.3]) b.box(.05, .012, 7.6, x, .012, 0, 0x1f6fd0); for (const z of [-3.2, 0, 3.2]) b.box(5.6, .012, .05, 0, .012, z, 0x1f6fd0); for (const [x, z] of COL) for (const s of [-1, 1]) { b.box(.56, .014, .04, x, .014, z + s * .28, 0xd8322a); b.box(.04, .014, .56, x + s * .28, .014, z, 0xd8322a); } }, false);
+  const form = () => mk(b => { for (const [x, z] of COL) { b.box(.56, FH - .1, .56, x, FH / 2, z, 0xe6b768); for (const y of [.4, 1.2, 2]) b.box(.64, .09, .64, x, y, z, 0xb98238); } for (const s of [-1, 1]) { b.box(5.8, .34, .08, 0, .17, s * 3.93, 0xe6b768); b.box(.08, .34, 7.8, s * 2.9, .17, 0, 0xe6b768); } });
+  const conc = () => mk(b => { for (const [x, z] of COL) b.box(.5, FH, .5, x, FH / 2, z, 0xb9bcbf); b.box(5.9, .05, 7.9, 0, .03, 0, 0xc6c8ca); });
+  const slab = () => mk(b => { b.box(12.3, .3, 8.3, 0, -.15, 0, 0xaeb2b6); b.box(12, .012, 8, 0, .0, 0, 0xc3c6c9); for (const s of [-1, 1]) b.box(.05, .016, 8, s * .06, .003, 0, 0xf28a2c); });
+  const sheet = () => mk(b => { b.box(5.9, .06, 7.9, 0, .32, 0, 0x2f82dc); for (let i = 0; i < 5; i++) b.box(5.9, .07, .07, 0, .33, -3.4 + i * 1.7, 0x1f64b4); });
+  // 完成した階の外まわり
+  const wall = () => mk(b => { for (const s of [-1, 1]) { b.box(12.3, .85, .14, 0, .42, s * 4.12, 0xf6ead2); b.box(12.3, 1.45, .06, 0, 1.55, s * 4.1, 0x6fb4dc); for (let i = 0; i < 9; i++) b.box(.16, FH, .18, -6 + i * 1.5, FH / 2, s * 4.12, 0xf28a2c); b.box(.14, .85, 8.3, s * 6.1, .42, 0, 0xf6ead2); b.box(.06, 1.45, 8.3, s * 6.08, 1.55, 0, 0x6fb4dc); } });
+
+  // 事務所、置き場、門、足場、町
+  function world() {
+    const g = new T.Group(); const cv = document.createElement('canvas'); cv.width = cv.height = 512; const c = cv.getContext('2d'); c.fillStyle = '#d9c39a'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '150,120,80' : '250,235,205'},${Math.random() * .22})`; c.beginPath(); c.ellipse(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 7, 1 + Math.random() * 4, Math.random() * 3, 0, 7); c.fill(); } const tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(6, 5); tx.encoding = T.sRGBEncoding; const gr = new T.Mesh(new T.PlaneGeometry(23.4, 20.6).rotateX(-H), new T.MeshStandardMaterial({ map: tx, roughness: 1 })); gr.position.set(2, 0, .1); gr.receiveShadow = true; g.add(gr);
+    g.add(mk(b => { b.box(170, .1, 150, 0, -.08, 0, 0x9fcf86); b.box(170, .12, 9, 0, -.07, 16.5, 0x6e747d); for (let i = 0; i < 26; i++) b.box(3, .13, .18, -72 + i * 6, -.065, 16.5, 0xf4f3ea); b.box(3.4, .06, 34, 11.5, -.012, -4, 0x9a9da1); }, false));
+    g.add(mk(b => { // 囲い
+      const P = (x, z, r) => { b.box(1.94, 2, .08, x, 1, z, 0xf7f5ee, [0, r, 0]); b.box(1.94, .32, .1, x, 1.5, z, 0xff8a2c, [0, r, 0]); }; for (let i = 0; i < 9; i++) P(-8.6 + i * 2, -9.8); for (let i = 0; i < 10; i++) { P(-9.6, -8.8 + i * 2, H); P(13.6, -8.8 + i * 2, H); }
+      for (const z of [-9.8, 10.2]) for (const s of [-1, 1]) { b.box(.3, 2.7, .3, 11.5 + s * 2, 1.35, z, 0x22304a); b.box(.34, .3, .34, 11.5 + s * 2, 2.75, z, 0xffd23e); }
+      // 事務所。屋根と手前は開けてある
+      b.box(5, .16, 3.4, -6.2, .08, 6.4, 0xcfd6de); b.box(5, 1.3, .14, -6.2, .75, 4.75, 0xeef3f7); b.box(5.1, .1, .22, -6.2, 1.44, 4.75, 0x3576c4); b.box(.14, 1.3, 3.3, -8.66, .75, 6.4, 0xe2e9ef); b.box(.22, .1, 3.4, -8.66, 1.44, 6.4, 0x3576c4); b.box(1.4, .8, .05, -5.4, .95, 4.85, 0xffffff); for (let i = 0; i < 4; i++) b.box(1.1, .06, .06, -5.4, .68 + i * .17, 4.88, [0xe05a35, 0x3da06a, 0x2f77c9, 0xf2b52c][i]);
+      b.box(2.7, .1, 1.05, -6, .92, 5.75, 0xd9a35e); for (const x of [-7.2, -4.8]) for (const z of [5.35, 6.15]) b.box(.09, .82, .09, x, .49, z, 0x59626d); b.box(.6, .42, .05, -6.75, 1.25, 5.5, 0x2a2f38); b.box(.55, .1, .5, -6.75, 1, 5.6, 0x2a2f38); b.cyl(.07, .06, .15, -5.2, 1.05, 6, 0xffffff);
+      // 下ごしらえの場所。作業台と材料
+      b.box(8.4, .04, 2.7, 1.1, .025, 2.6, 0xb9ab8a); for (const x of [-1.7, 1.1, 3.9]) { b.box(1.5, .1, .6, x, .62, 1.75, 0xd9a35e); for (const s of [-1, 1]) b.box(.09, .6, .5, x + s * .6, .3, 1.75, 0x8a6240); } for (let i = 0; i < 5; i++) b.cyl(.035, .035, 1.7, -1.7, .71, 1.55 + i * .1, 0xb0552e, [0, 0, H], 7); for (let i = 0; i < 3; i++) b.box(1.2, .06, .4, 1.1, .7 + i * .07, 1.75, i % 2 ? 0xeabf78 : 0xdcab5e); b.cyl(.16, .13, .26, 3.7, .8, 1.75, 0x59626d); b.cyl(.16, .13, .26, 4.2, .8, 1.75, 0x59626d);
+      // 朝礼看板
+      b.box(2.4, 1.1, .1, -1, .95, 9.3, 0xffffff, [0, .15, 0]); b.box(2.42, .3, .12, -1, 1.38, 9.31, 0x1d9a55, [0, .15, 0]);
+    }));
+    g.add(mk(b => { // 町
+      const R = s => { const x = Math.sin(s * 127.1) * 43758.5; return x - Math.floor(x); }, pal = [0xf5dcc0, 0xdfe9f2, 0xf3efe3, 0xe8c9b4, 0xcfe0d2, 0xf6e3a6]; for (let i = 0; i < 34; i++) { const s = i < 17 ? -1 : 1, x = -56 + (i % 17) * 7 + R(i) * 2, z = s < 0 ? -18 - R(i + 9) * 10 : 27 + R(i + 9) * 6, h = 4 + R(i + 3) * (s < 0 ? 11 : 4), w = 4.6 + R(i + 5) * 1.6; b.box(w, h, 5, x, h / 2, z, pal[i % 6]); b.box(w + .3, .3, 5.3, x, h, z, 0x8a94a3); for (let f = 0; f < h / 2 - 1; f++) for (const k of [-1, 0, 1]) b.box(.9, 1, .06, x + k * 1.4, 1.5 + f * 2, z + 2.52, 0x6fa7cc); } for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const z = -15 + i * 6.4, h = 3.4 + R(i + s * 7) * 4; b.box(6, h, 6, s * 20 + 2, h / 2, z, pal[(i + 3 + s) % 6]); b.add(new T.ConeGeometry(4.9, 2, 4), [0xc95a3e, 0x4a78a8, 0x5c8f62][i % 3], [s * 20 + 2, h + 1, z], [0, Math.PI / 4, 0]); } for (let i = 0; i < 26; i++) { const x = -50 + i * 4 + R(i) * 2, z = i % 2 ? 22.6 : -12.6; b.cyl(.14, .2, 1.4, x, .7, z, 0x8a6240, null, 8); b.ball(1.1 + R(i) * .5, x, 2.2, z, i % 3 ? 0x6cb35e : 0x86c56c, [1, 1.15, 1]); }
+    })); return g;
+  }
+  const pump = () => mk(b => { b.box(1.9, .25, 5, 0, .72, 0, 0x3b4048); b.round(2, 1.5, 1.4, .15, 0, 1.5, 2.2, 0xffb52e); b.box(1.76, .6, .05, 0, 1.8, 2.92, 0x28384a); for (const s of [-1, 1]) for (const z of [-1.7, -.7, 1.8]) wheel(b, s * .85, .45, z, .45); b.box(1.5, .8, 2.7, 0, 1.25, -.6, 0xf4f1e6); b.cyl(.35, .45, .8, 0, 2, -.4, 0x59626d); for (const s of [-1, 1]) for (const z of [-2.2, 1]) { b.box(.9, .12, .14, s * 1.35, .55, z, 0xffb52e); b.box(.12, .6, .12, s * 1.75, .3, z, 0xffb52e); } });
+  const stair = (h, l) => mk(b => { const n = Math.max(1, Math.round(h / .26)); for (let i = 0; i < n; i++) b.box(1.5, .09, l / n * 1.05, 0, h * (1 - (i + .5) / n) - .04, (i + .5) * l / n, i % 2 ? 0xb8c0c9 : 0xcdd4db); for (const s of [-1, 1]) { b.box(.07, .12, Math.hypot(h, l), s * .77, h / 2 - .05, l / 2, 0xffb52e, [Math.atan2(h, l), 0, 0]); if (h > 1) { b.box(.05, .05, Math.hypot(h, l), s * .77, h / 2 + .85, l / 2, 0xffb52e, [Math.atan2(h, l), 0, 0]); for (let i = 0; i <= 5; i++) b.box(.05, .9, .05, s * .77, h * (1 - i / 5) + .4, l * i / 5, 0xffb52e); } } b.box(1.6, .1, 1.8, 0, h - .05, -.9, 0xcdd4db); if (h > 1) { b.box(.05, .05, 1.8, .77, h + .85, -.9, 0xffb52e); for (const z of [-1.8, 0]) b.box(.09, h + .9, .09, .77, (h + .9) / 2, z, 0x9aa3ad); } });
+  window.Toon = { B, mk, man, anim, truck, bundle, HAZ, rebar, sumi, form, conc, slab, sheet, wall, world, pump, stair, mat, FH, COL };
+})();
+</script>
+<script>// 音。効果音と、忙しくなると速くなる伴奏
+window.Aud = {
+  c: null, on: true, start() { if (this.c) { this.c.resume && this.c.resume(); return; } try { const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.m = c.createGain(); this.m.gain.value = this.on ? .5 : 0; this.m.connect(c.destination); this.b = c.createGain(); this.b.gain.value = .32; this.b.connect(this.m); const n = this.nb = c.createBuffer(1, c.sampleRate, c.sampleRate), a = n.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; this.nt = c.currentTime + .1; this.i = 0; } catch (e) { this.c = null; } },
+  mute() { this.on = !this.on; if (this.m) this.m.gain.value = this.on ? .5 : 0; return this.on; },
+  t(f, d, v, at, ty, to, out) { if (!this.c) return; const c = this.c, t = Math.max(c.currentTime, at > 1e3 ? 0 : c.currentTime + (at || 0)), o = c.createOscillator(), g = c.createGain(); o.type = ty || 'triangle'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(out || this.m); o.start(t); o.stop(t + d + .02); },
+  n(f, d, v, at, ty) { if (!this.c) return; const c = this.c, t = c.currentTime + (at || 0), s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; l.type = ty || 'lowpass'; l.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(l).connect(g).connect(this.m); s.start(t, Math.random() * .4, d); },
+  yoshi(k) { const f = 1 + Math.min(8, k || 0) * .06; this.t(330 * f, .1, .35, 0, 'square', 420 * f); this.t(560 * f, .2, .35, .1, 'square', 520 * f); this.n(3000, .05, .3, .1, 'highpass'); try { if (this.on && window.speechSynthesis && !speechSynthesis.speaking) { const u = new SpeechSynthesisUtterance('ヨシ！'); u.lang = 'ja-JP'; u.rate = 1.7; u.pitch = 1; u.volume = .8; speechSynthesis.speak(u); } } catch (e) { } },
+  step() { this.n(500, .06, .12); }, pop() { this.t(520, .09, .22, 0, 'sine', 880); }, ok() { this.t(784, .12, .22); this.t(1047, .2, .22, .1); }, big() { [523, 659, 784, 1047].forEach((f, i) => this.t(f, .3, .24, i * .09)); }, bad() { this.t(220, .25, .28, 0, 'sawtooth', 150); this.t(165, .35, .24, .12, 'sawtooth', 110); }, stamp() { this.n(300, .12, 1.4); this.t(130, .1, .4, 0, 'sine', 70); }, shut() { this.n(4000, .04, .6, 0, 'highpass'); this.n(2500, .05, .5, .08, 'highpass'); }, thud() { this.n(180, .5, 2.4); this.t(70, .4, .5, 0, 'sine', 40); }, horn() { this.t(370, .35, .16, 0, 'sawtooth'); this.t(466, .35, .16, 0, 'sawtooth'); }, hammer() { this.n(1800, .04, .22, 0, 'bandpass'); this.t(900, .05, .05); }, ring() { for (let i = 0; i < 6; i++) this.t(i % 2 ? 1180 : 940, .06, .14, i * .065, 'square'); },
+  chime() { [[659, 0], [523, .6], [587, 1.2], [392, 1.8], [392, 2.7], [587, 3.3], [659, 3.9], [523, 4.5]].forEach(([f, a]) => { this.t(f, 1.3, .22, a, 'sine'); this.t(f * 2, .8, .06, a, 'sine'); }); },
+  // sp: 速さ、night: 残業中は静かに
+  music(play, sp, night) { if (!this.c || !this.on) return; const c = this.c; if (!play) { this.nt = c.currentTime + .1; return; } if (this.nt < c.currentTime - .5) this.nt = c.currentTime; const st = .125 / sp; while (this.nt < c.currentTime + .15) { const i = this.i++ % 64, bar = i >> 4, s = i & 15, root = night ? [220, 196, 174.6, 196][bar] : [261.6, 220, 174.6, 196][bar], at = this.nt - c.currentTime, q = (f, d, v, ty) => this.t(f, d, v, at, ty, 0, this.b); if (s % 4 === 0) q(root / 2, .2, .5, 'triangle'); if (s % 4 === 2) { q(root * 1.25, .08, .16, 'square'); q(root * 1.5, .08, .16, 'square'); } const mel = night ? '0...3...5...3...' : ['0.2.4.5.4.2.4...', '5.4.2.4.2.0.2...', '4.5.7.5.4.2.0...', '2.4.2.4.5.7.9...'][bar], n = mel[s]; if (n !== '.') { const sc = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16], b = night ? 440 : 523.25; q(b * Math.pow(2, sc[+n] / 12), .16, .3, 'triangle'); } if (!night && s % 2 === 0) this.n(7000, .02, s % 4 === 2 ? .07 : .03, at, 'highpass'); this.nt += st; } }
+};
+</script>
+<script>// 5日で建てろ！ 進行、職人、材料、書類、画面
+(function () {
+  const T = THREE, K = window.Toon, A = window.Aud, $ = i => document.getElementById(i), FH = K.FH, R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, pick = a => a[R() * a.length | 0];
+  // 調整する数字。時間は秒、時刻は分
+  const N = { rate: 4.15, over: 5.5, speed: 5.4, re: 31, fo: 31, pour: 13, cure: 8, truck: 15, mix: 14, fresh: 36, haz: 11, hazLife: 30, phone: 27 };
+  // 1工区の順番。0 墨出し、2 写真、4 出来形 が監督の仕事。1、3、5 は職人
+  const STEP = ['墨出し', '鉄筋', '写真', '型枠', '出来形', '生コン', '養生', '完了'], TOL = 20, DSG = 5800, FLOORS = 4, GATE = { x: 11.5, z: 8.4 }, DESK = { x: -5.6, z: 6.9 }, SPOT = { re: [-1.7, 2.9], fo: [1.1, 2.9], co: [3.9, 2.9] }, SX = 6.8, WHO = { re: '鉄筋屋', fo: '大工', co: '土工' };
+  let r, scene, cam, sun, hemi, P, run = null, D = null, mode = 'title', t = 0, stairM, cur = null, floorsG, hose, rainM, touch = false;
+  const inp = { x: 0, y: 0, act: 0 }, G = window.Game = { inp, N };
+
+  // ---- 地面と階段の高さ ----
+  const H = () => run.f * FH + .3, SL = () => Math.max(.6, H() * 1.02), SB = () => -2.4 + SL();
+  const office = (x, z) => x > -8.7 && x < -3.7 && z > 4.7 && z < 8.1;
+  const onSlab = (x, z) => Math.abs(x) < 6.12 && z > -8.12 && z < .12, onLand = (x, z) => x >= 6 && x < 7.6 && z > -4.2 && z <= -2.4, onRamp = (x, z) => x > 6.02 && x < 7.58 && z > -2.4 && z < SB();
+  const ht = (x, z) => onSlab(x, z) || onLand(x, z) ? H() : onRamp(x, z) ? H() * (1 - (z + 2.4) / SL()) : office(x, z) ? .16 : 0;
+  const zoneAt = (x, z) => onSlab(x, z) ? (x < 0 ? 0 : 1) : -1, zx = i => i ? 3 : -3;
+  const solid = (x, z) => x < -9 || x > 13 || z < -9.1 || z > 9.4 || (x > -7.6 && x < -4.4 && z > 5 && z < 6.4) || (x < -3.5 && z > 4.4 && z < 5) || (Math.abs(x - 8.9) < 1.25 && Math.abs(z + 6.9) < 2.7) || D.trucks.some(k => Math.abs(x - 11.5) < 1.4 && Math.abs(z - k.z) < 3.1);
+
+  // ---- 1回の工事、1日 ----
+  const newRun = () => ({ day: 1, f: 0, zones: [{ s: 0, p: 0 }, { s: 0, p: 0 }], re: 2, fo: 2, papers: 0, ups: [], tired: 0, yoshi: 0, photos: 0, nopic: 0, acc: 0, homes: [], late: 0, stamp: 0, log: [], ng: 0, v: 2 });
+  const has = k => run.ups.includes(k);
+  function newDay() {
+    D = { T: 480, trucks: [], due: [], haz: [], hz: 6, phone: 14, combo: 0, comboT: 0, boost: 0, rain: 0, fore: 0, rainAt: run.day > 1 && R() < .75 ? 640 + R() * 230 : 0, insp: run.day === 3 || run.day === 5 ? 1 : 0, ask: null, desk: 0, stun: 0, hold: 0, holdK: '', shot: 0, end: 0, slow: 0, got: 0, start: run.papers };
+    for (const z of run.zones) { z.sheet = 0; if (z.s === 6) z.s = 7; if (z.s === 5) z.p = 0; z.on = null; } $('survey').hidden = true;
+    Object.assign(P, { x: -2.6, z: 6.2, y: 0, a: 1.9, lock: 0 }); ['re', 'fo', 'co'].forEach((k, i) => { const c = crews[k]; Object.assign(c, { x: SPOT[k][0], z: SPOT[k][1], up: false, st: 'prep', zone: -1, stun: 0, pr: 0 }); c.men.forEach((m, j) => { m.position.set(c.x + j * .9, 0, c.z + j * .3); m.visible = true; }); }); newbie.visible = has('new'); Object.assign(newbie.d, { x: 1, z: 7, up: false });
+    for (const m of [...marks.values()]) m.e.remove(); marks.clear(); drawBuilding(); checkFloor(); if (mode !== 'play') return; band(`${run.day}日目`, run.day === 5 ? '今日の17時に引き渡し' : `引き渡しまで、あと${6 - run.day}日`); A.big(); order(); hud();
+  }
+  // 前の版の保存は、いまの順番に読みかえる
+  const conv = o => { if (o.v === 2) return o; const M = { 1: 2, 2: 3, 3: 5, 4: 6, 5: 7 }; return Object.assign(o, { v: 2, log: [], ng: 0, ups: o.ups.map(u => u === 'radio' ? 'ts' : u), zones: o.zones.map(z => ({ s: z.s ? M[z.s] : z.p > 0 ? 1 : 0, p: z.p, paid: z.paid })) }); };
+  G.begin = cont => { A.start(); const s = load(); run = cont && s.run ? conv(s.run) : newRun(); mode = 'play'; document.body.classList.remove('title'); $('title').hidden = $('modal').hidden = true; $('hud').hidden = $('order').hidden = $('act').hidden = false; $('stick').hidden = !touch; newDay(); };
+  const load = () => { try { return JSON.parse(localStorage.getItem('itsuka-1')) || {}; } catch (e) { return {}; } }, save = o => { try { localStorage.setItem('itsuka-1', JSON.stringify(Object.assign(load(), o))); } catch (e) { } };
+
+  // ---- 書類 ----
+  function paper(n, why) { if (has('tab') && n > 0 && !why && R() < .5) return; run.papers = Math.max(0, run.papers + n); if (why) float(`${why}　書類${n > 0 ? '+' : '−'}${Math.abs(n)}`, P.x, P.y + 2.6, P.z, n > 0 ? 'bad' : 'good'); }
+
+  // ---- 人 ----
+  const crews = {}, NP = 6; let newbie, boss;
+  function people() {
+    P = K.man({ shirt: 0x3f7fd0, vest: 0xff7a1a, pants: 0x39465e, hat: 0xffffff, badge: 1, line: 0x1d9a55, point: 1, board: 1 }); scene.add(P);
+    for (const [k, o] of [['re', { shirt: 0xb5472e, pants: 0x5a3a2c, hat: 0xffd23e, tool: 1, brow: .3 }], ['fo', { shirt: 0x3f9a62, pants: 0x4b4338, hat: 0xffffff, line: 0x3f9a62, tool: 1, beard: 1 }], ['co', { shirt: 0x7a5cc0, pants: 0x3a3a46, hat: 0x3aa0e8 }]]) { const men = [K.man(o), K.man(Object.assign({}, o, { beard: 0, skin: 0xe8b08a }))]; scene.add(...men); crews[k] = { k, men, x: 0, z: 0 }; }
+    newbie = K.man({ shirt: 0xffffff, vest: 0xb6e04a, pants: 0x39465e, hat: 0x7be07b }); newbie.d = {}; boss = K.man({ shirt: 0x2b2f3a, pants: 0x2b2f3a, hat: 0xffffff, line: 0xd8322a, board: 1, brow: .5 }); boss.d = {}; boss.visible = newbie.visible = false; scene.add(newbie, boss);
+  }
+  // 行き先へ歩く。階へは階段を通る。着いたら true
+  function walk(c, gx, gz, gup, v, dt, stop) {
+    let x = gx, z = gz; if (!!c.up !== !!gup) { if (gup) { x = SX; z = SB() + .5; if (Math.hypot(c.x - x, c.z - z) < .5) c.up = true; } else { if (onSlab(c.x, c.z)) { x = SX; z = -3.3; } else { x = SX; z = SB() + .5; if (Math.hypot(c.x - x, c.z - z) < .5) c.up = false; } } } else if (c.up && onSlab(gx, gz) && c.x > 6) { if (c.z > -3) { x = SX; z = -3.4; } else { x = 5.4; z = -3.4; } } else if (c.up && !onSlab(gx, gz) && onSlab(c.x, c.z)) { x = SX; z = -3.3; }
+    const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), last = x === gx && z === gz; c.sp = 0; if (last && d < (stop || .15)) return true; const m = Math.min(d, v * dt); c.x += dx / (d || 1) * m; c.z += dz / (d || 1) * m; c.a = Math.atan2(dx, dz); c.sp = v; return false;
+  }
+  const yOf = c => c.up ? onSlab(c.x, c.z) || onLand(c.x, c.z) || !onRamp(c.x, c.z) && c.z < 0 ? H() : ht(c.x, c.z) : office(c.x, c.z) ? .16 : 0;
+  const need = { 1: 're', 3: 'fo', 5: 'co' }, mixer = () => D.trucks.find(k => k.kind === 'mix' && k.st === 'wait' && !k.used);
+  function crewStep(c, dt) {
+    if (c.stun > 0) { c.stun -= dt; c.act = 'fall'; c.sp = 0; return; } c.act = '';
+    if (D.T >= 1020) { c.st = 'home'; if (walk(c, 11.5 + (c.k === 're' ? -1 : c.k === 'fo' ? 0 : 1), 19, false, 5, dt)) c.men.forEach(m => { m.visible = false; }); return; }
+    if (c.st !== 'go' && c.st !== 'work') { // 呼ばれなくても次へ行く。順番待ちの間は、次の材料を下ごしらえ
+      const i = run.zones.findIndex(z => need[z.s] === c.k && !z.on && ready(z)); if (i >= 0) { c.st = 'go'; c.zone = i; run.zones[i].on = c; } else if (c.pr >= .15 && (c.zone = run.zones.findIndex(z => z.on && z.on.st === 'work' && !(z.s === 5 && !z.mix))) >= 0) { // 手があけば、作業中の組の手元に入る
+        c.st = 'aid'; const n = Object.values(crews).filter(o => o !== c && o.st === 'aid' && o.zone === c.zone && o.k < c.k).length; if (walk(c, zx(c.zone) + (n ? -1.9 : 1.9), n ? -5.6 : -1.2, true, 5, dt)) { c.act = 'work'; c.a = Math.sin(t * .4 + n) * 2; } } else { c.st = 'prep'; if (walk(c, SPOT[c.k][0], SPOT[c.k][1], false, 5, dt)) { c.act = 'work'; c.a = Math.sin(t * .4) * 2; c.pr = Math.min(.4, c.pr + dt / 45); } } }
+    if (c.st === 'go') { const z = run.zones[c.zone]; if (need[z.s] !== c.k) { if (z.on === c) z.on = null; c.st = 'prep'; return; } if (walk(c, zx(c.zone), -2.6, true, 5, dt)) { c.st = 'work'; z.p = Math.max(z.p, c.pr); c.pr = 0; if (z.s === 1 && !z.paid) { run.re--; z.paid = 1; } if (z.s === 3 && !z.paid) { run.fo--; z.paid = 1; } order(); } }
+    if (c.st === 'work') {
+      const z = run.zones[c.zone], up = has(c.k) ? 1.35 : 1, k = up * (D.rain > 0 ? .65 : 1) * (c.mood > 0 ? 1.3 : 1) * (1 + .22 * Object.values(crews).filter(o => o.st === 'aid' && o.zone === c.zone && o.act === 'work' && !(o.stun > 0)).length); c.mood -= dt; c.act = 'work'; c.a = Math.sin(t * .4) * 2; if (z.s === 5) { const m = mixer(); if (!z.mix) { if (!m) return; z.mix = m; m.used = 1; m.st = 'pour'; A.big(); } if (D.rain > 0 && !z.wet) { z.wet = 1; paper(1, '雨で水っぽくなった'); } }
+      z.p += dt * k / (z.s === 1 ? N.re : z.s === 3 ? N.fo : N.pour); if (R() < dt * 3) A.hammer(); if (z.p < 1) return; z.p = 0; z.paid = 0; z.on = null; c.st = 'prep'; if (z.s === 3 && z.dv === undefined) { const q = R() < .5 ? -1 : 1; z.dv = Math.round(q * (z.err || 0) * .8 + (R() - .5) * 14 + (R() < .2 ? q * 16 : 0)); } if (z.s === 5) { z.mix.st = 'done'; z.mix = null; z.wet = 0; z.sheet = 0; paper(1); } z.s++; A.ok(); float(z.s === 2 ? '鉄筋できた。写真！' : z.s === 4 ? '型枠できた。出来形！' : '打ち終わった', c.x, yOf(c) + 2.4, c.z, 'good'); drawBuilding(); order();
+    }
+  }
+  const ready = z => z.s === 1 ? run.re > 0 || !!z.paid : z.s === 3 ? run.fo > 0 || !!z.paid : true;
+
+  // ---- 階ができたら上へ ----
+  function checkFloor() { if (!run.zones.every(z => z.s === 7)) return; run.f++; run.zones = [{ s: 0, p: 0 }, { s: 0, p: 0 }]; D.haz.filter(h => h.up).forEach(h => { scene.remove(h.m); h.gone = 1; }); D.haz = D.haz.filter(h => !h.gone); for (const k in crews) crews[k].st = 'prep'; D.cheer = 2.4; drawBuilding(); if (run.f >= FLOORS) return finish(true); if (mode === 'play') { band(`${run.f}階ができた`, `あと${FLOORS - run.f}階`); A.big(); } }
+  function drawBuilding() {
+    if (floorsG) { scene.remove(floorsG); floorsG.traverse(o => { if (o.geometry && !o.keep) o.geometry.dispose(); }); } floorsG = new T.Group(); scene.add(floorsG); const put = (m, x, y, z) => { m.position.set(x, y, z); floorsG.add(m); return m; }; for (let f = 0; f <= run.f; f++) { put(K.slab(), 0, f * FH + .3, -4); if (f < run.f) { put(K.wall(), 0, f * FH + .3, -4); } }
+    cur = run.f < FLOORS ? run.zones.map((z, i) => { const o = {}; for (const [k, f] of [['su', K.sumi], ['re', K.rebar], ['fo', K.form], ['co', K.conc], ['sh', K.sheet]]) { o[k] = put(f(), zx(i), H(), -4); o[k].visible = false; } return o; }) : null; if (stairM) { scene.remove(stairM); stairM.geometry.dispose(); } stairM = K.stair(H(), SL()); stairM.position.set(SX, 0, -2.4); scene.add(stairM);
+  }
+  function showBuilding() { if (cur) run.zones.forEach((z, i) => { const o = cur[i], s = z.s; o.su.visible = s > 0 && s < 5; o.re.visible = s < 6 && (s > 1 || s === 1 && z.p > 0); o.re.scale.y = s > 1 ? 1 : Math.max(.03, z.p); o.fo.visible = s === 4 || s === 5 || s === 3 && z.p > 0; o.fo.scale.y = s === 3 ? Math.max(.03, z.p) : 1; o.co.visible = s > 5 || s === 5 && z.p > 0; o.co.scale.y = s === 5 ? Math.max(.03, z.p) : 1; o.sh.visible = !!z.sheet; }); const i = cur ? run.zones.findIndex(z => z.s === 5 && z.mix) : -1; hose.visible = i >= 0; if (i >= 0) { const y = H(), a = [new T.Vector3(8.9, 2.4, -7.2), new T.Vector3(8.2, y + 5.5, -7), new T.Vector3(zx(i) + 1, y + 5, -4.4), new T.Vector3(zx(i) + Math.sin(t) * 1.4, y + 1.2, -4 + Math.cos(t * .8) * 2)], g = new T.TubeGeometry(new T.CatmullRomCurve3(a), 26, .13, 8); hose.geometry.dispose(); hose.geometry = g; } }
+
+  // ---- 材料と車 ----
+  const KN = { re: '鉄筋', fo: '型枠', mix: '生コン' }; G.order = k => { if (mode !== 'play' || D.desk) return; if (D.T >= 990) return float('もう今日は頼めない', P.x, P.y + 2.4, P.z, 'bad'); if (D.due.some(d => d.k === k) || D.trucks.some(o => o.kind === k && o.st !== 'done')) return; D.due.push({ k, t: (k === 'mix' ? N.mix : N.truck) * (D.jam ? 1.5 : 1) }); A.ring(); float(`${KN[k]}を頼んだ`, P.x, P.y + 2.4, P.z); order(); };
+  function trucks(dt) {
+    for (const d of D.due) if ((d.t -= dt) <= 0) { const m = K.truck(d.k); m.position.set(11.5, 0, 26); scene.add(m); const n = 6 + (R() * 6 | 0); D.trucks.push({ kind: d.k, m, z: 26, st: 'in', want: n, n: d.fix ? n : R() < .36 ? n + pick([-2, -1, 1, 2]) : n, age: 0, used: 0 }); A.horn(); } D.due = D.due.filter(d => d.t > 0);
+    const L = D.trucks.sort((a, b) => a.z - b.z); L.forEach((k, i) => {
+      const ahead = i ? L[i - 1].z + 6.6 : -99, go = k.st !== 'chk' && k.st !== 'pour', to = Math.max(k.st === 'done' ? -30 : 2.5, ahead); if (go) { const v = Math.abs(P.x - 11.5) < 1.6 && P.z < k.z - 2 && P.z > k.z - 5.4 ? 0 : 9 * dt; if (!v && R() < dt * 1.5) A.horn(); k.z = Math.max(to, k.z - v); if (k.st === 'in' && k.z <= to + .01 && k.z < 12) { k.st = 'wait'; k.age = 0; if (k.kind === 'mix' && !has('q')) float('生コン到着', 11.5, 3.6, k.z); } }
+      if (k.st === 'wait') { k.age += dt; if (k.kind === 'mix' ? k.age > N.fresh : k.age > 32) { k.st = 'done'; A.bad(); float(k.kind === 'mix' ? '生コンが固まりかけて返品' : '待ちくたびれて帰った', 11.5, 3.6, k.z, 'bad'); run.papers += k.kind === 'mix' ? 3 : 2; } } k.m.position.z = k.z; if (k.m.drum) k.m.drum.rotation.y += dt * (k.st === 'pour' ? 5 : 1.6); if (k.m.load) k.m.load.visible = !k.got; if (k.z < -26) { scene.remove(k.m); k.m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); k.gone = 1; }
+    }); D.trucks = L.filter(k => !k.gone); if (Math.abs(P.x - 11.5) < 1.4) for (const k of D.trucks) if (Math.abs(P.z - k.z) < 3.1) P.x = P.x < 11.5 ? 10 : 13;
+  }
+  function check(k) { // 検品。伝票と荷を数え比べる
+    ask({ who: '検品', t: `伝票は「${KN[k.kind]} ${k.want}束」。荷台は？`, n: k.n, wood: k.kind === 'fo', a: '合ってる', b: 'ちがう', sec: 9, on: v => { if (v === 2) { k.st = 'wait'; k.age = Math.max(0, k.age - 6); return; } const same = k.n === k.want; if (v === 0) { k.got = 1; k.st = 'done'; run[k.kind] += same ? 2 : 1; if (same) { A.ok(); float(`${KN[k.kind]} 2回分`, P.x, P.y + 2.4, P.z, 'good'); paper(1); } else { A.bad(); paper(2, '数がちがった'); } } else { k.st = 'done'; if (same) { A.bad(); paper(2, '合ってたのに返した'); D.due.push({ k: k.kind, t: 12, fix: 1 }); } else { A.ok(); float('見つけた！ 正しい荷がすぐ来る', P.x, P.y + 2.4, P.z, 'good'); D.due.push({ k: k.kind, t: 6, fix: 1 }); } } order(); } });
+  }
+
+  // ---- 危ない所 ----
+  function hazards(dt) {
+    if (D.T < 1000 && (D.hz -= dt) <= 0) { D.hz = N.haz * (has('guard') ? 1.5 : 1) * (.75 + R() * .5) * Math.max(.62, 1.08 - run.day * .08); if (D.haz.length < 6) { const up = R() < .5, k = pick(Object.keys(K.HAZ)); let x, z, n = 0; do { x = up ? -5 + R() * 10 : -8 + R() * 17; z = up ? -7 + R() * 6 : 1 + R() * 7.6; } while (n++ < 20 && (D.haz.some(h => h.up === up && Math.hypot(h.x - x, h.z - z) < 2.5) || !up && (onRamp(x, z) || x > 5.4 && x < 8.2 && z < SB() + 1.5 || x > 9.4 || x < -2.8 && z > 3.6))); const m = K.mk(K.HAZ[k].f); m.position.set(x, up ? H() : 0, z); m.rotation.y = R() * 6; scene.add(m); D.haz.push({ k, x, z, up, m, age: 0 }); } }
+    for (const h of D.haz) { h.age += dt; if (h.age > N.hazLife) { h.gone = 1; const c = Object.values(crews).filter(c => c.men[0].visible && !(c.stun > 0)).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0]; run.acc++; A.thud(); if (c && D.T < 1020) { c.stun = 7; band(`${WHO[c.k]}が転んだ`, K.HAZ[h.k].n, 'bad'); } else band('ヒヤリとした', K.HAZ[h.k].n, 'bad'); paper(2, '事故報告'); D.combo = 0; } }
+    D.haz = D.haz.filter(h => { if (h.gone) scene.remove(h.m); return !h.gone; }); if (D.comboT > 0 && (D.comboT -= dt) <= 0) D.combo = 0; D.boost -= dt;
+  }
+  function yoshi(h, by) { h.gone = 1; run.yoshi++; if (by) { A.ok(); float('ヨシ！', h.x, h.m.position.y + 1.8, h.z, 'good'); return; } D.combo++; D.comboT = 9; A.yoshi(D.combo); P.yo = .45; float(D.combo > 1 ? `ヨシ！ ×${D.combo}` : 'ヨシ！', h.x, h.m.position.y + 1.9, h.z, 'good'); if (D.combo % 3 === 0) { D.boost = 7; if (run.papers) paper(-1, '無事故'); else float('足が軽い！', P.x, P.y + 2.8, P.z, 'good'); } }
+
+  // ---- 電話 ----
+  const spd = () => N.speed * (has('shoe') ? 1.2 : 1) * (run.tired ? [1, .88, .78][run.tired] : 1) * (D.boost > 0 ? 1.28 : 1);
+  const mood = (c, s) => { crews[c].mood = s; }, CALL = [
+    ['所長', 'いまの現場の写真、すぐ送ってくれる？', '送る（3秒止まる）', 'あとで', () => { D.stun = 3; paper(-1, '所長が喜んだ'); }, () => paper(1, '催促のメール')],
+    ['近所の人', '音がうるさいんだけど！', '頭を下げる（4秒）', '工事を止める', () => { D.stun = 4; }, () => { for (const k in crews) if (crews[k].st === 'work') crews[k].stun = 0, crews[k].pause = 0; D.slow = 8; float('8秒、音の出る仕事を止めた', P.x, P.y + 2.6, P.z); }],
+    ['大工', '缶コーヒー、おごってくれたら張り切るよ', 'おごる（2秒）', 'また今度', () => { D.stun = 2; mood('fo', 26); float('大工が速くなった', P.x, P.y + 2.6, P.z, 'good'); }, () => { }],
+    ['鉄筋屋', '親方がやる気出してる。このまま飛ばしていい？', '飛ばして', '安全第一で', () => { mood('re', 26); D.hz = Math.min(D.hz, 1); D.hz2 = 2; float('速いけど、散らかる', P.x, P.y + 2.6, P.z); }, () => { D.hz += 9; }],
+    ['設計の先生', '階段の位置、図面と合ってるか見てくれる？', '見に行く（4秒）', '合ってます', () => { D.stun = 4; paper(-1, '先生が安心した'); }, () => { if (R() < .45) { A.bad(); paper(3, '合ってなかった'); } else float('合ってた。助かった', P.x, P.y + 2.6, P.z, 'good'); }],
+    ['材料屋', '道が混んでるんだけど、裏道を通っていい？', 'いいよ', '安全な道で', () => { D.due.forEach(d => { d.t *= .4; }); if (R() < .35) paper(2, '裏道で苦情'); }, () => { D.due.forEach(d => { d.t += 4; }); }],
+    ['本社', '安全標語を考えてほしい。いま', '考える（3秒）', '新人に任せる', () => { D.stun = 3; paper(-1, '採用された'); }, () => { if (R() < .5) paper(1, '字がまちがってた'); else float('意外と好評', P.x, P.y + 2.6, P.z, 'good'); }],
+    ['工程会議', '遅れてない？ 正直に', '遅れてます', '順調です', () => { mood('re', 18); mood('fo', 18); mood('co', 18); paper(2, '応援の申請'); }, () => { if (run.f + 1 < run.day) paper(3, 'ばれた'); else paper(-1, '信用された'); }],
+    ['土工', '昼めし、先に食べてきていい？', 'いいよ', 'あとにして', () => { crews.co.mood = 40;  float('土工が元気になった', P.x, P.y + 2.6, P.z, 'good'); }, () => { }],
+    ['迷子の営業', '門の前にいるんですけど、だれもいなくて', '断る', '会う（5秒）', () => { }, () => { D.stun = 5; run.re++; float('見本の鉄筋をもらった', P.x, P.y + 2.6, P.z, 'good'); order(); }]
+  ];
+  function ask(o) { D.ask = Object.assign({ t0: o.sec }, o); $('ask').hidden = false; $('askw').textContent = o.who; $('askt').textContent = o.t; $('askv').className = o.wood ? 'wood' : ''; $('askv').innerHTML = o.n ? '<i></i>'.repeat(o.n) : ''; if (o.tape !== undefined) tape(o.tape); const key = touch ? ['', ''] : ['Q　', 'E　']; $('qa').textContent = key[0] + o.a; $('qb').textContent = key[1] + o.b; A.pop(); }
+  // 出来形。巻尺の目盛りを自分で読んで、合格か手直しかを決める
+  function tape(v) { const c = document.createElement('canvas'), W = 380, S = 5.2; c.width = W * 2; c.height = 176; $('askv').append(c); const k = c.getContext('2d'); k.scale(2, 2); k.fillStyle = '#e6b768'; k.fillRect(0, 0, W, 88); k.fillStyle = '#d39f4c'; for (let i = 0; i < 7; i++) k.fillRect(0, 6 + i * 13, W, 1.5); k.fillStyle = '#ffe14a'; k.fillRect(0, 26, W, 46); k.fillStyle = k.strokeStyle = '#22304a'; k.font = '800 13px sans-serif'; k.textAlign = 'center'; const m0 = v > 0 ? v - 26 : v - 46; for (let m = Math.ceil(m0); m < m0 + 74; m++) { const x = (m - m0) * S, d = (DSG + m) % 10 === 0; k.fillRect(x - .7, 26, 1.4, d ? 20 : (DSG + m) % 5 === 0 ? 14 : 8); if (d && x > 18 && x < W - 18) k.fillText((DSG + m).toLocaleString('ja-JP'), x, 65); } const x = (v - m0) * S; k.fillStyle = '#d8322a'; k.fillRect(x - 1.2, 8, 2.4, 40); k.beginPath(); k.moveTo(x - 9, 2); k.lineTo(x + 9, 2); k.lineTo(x, 15); k.fill(); }
+  function measure(i) { const z = run.zones[i]; ask({ who: `出来形　${run.f + 1}階 ${i + 1}工区`, t: `柱の間は設計5,800mm、許容±${TOL}mm。赤い印は？`, tape: z.dv || 0, a: '合格', b: '手直し', sec: 14, on: v => { if (v === 2) return; const ok = Math.abs(z.dv || 0) <= TOL, up = P.y + 2.5; if (v === 1) { z.s = 3; z.p = .5; z.paid = 1; if (ok) { A.bad(); paper(1, '合ってたのに直させた'); } else { A.ok(); float('大工「直します」', P.x, up, P.z, 'good'); } z.dv = Math.round((R() - .5) * 18); } else { run.log.push({ f: run.f + 1, i: i + 1, d: z.dv || 0 }); if (!ok) { run.ng++; A.bad(); float('規格外だった。検査で指摘される', P.x, up, P.z, 'bad'); } else { A.ok(); float('出来形ヨシ', P.x, up, P.z, 'good'); } z.s = 5; z.p = 0; z.paid = 0; z.dv = undefined; } order(); } }); }
+  // 管理図。測った全部と、許容の線
+  function chart() { const L = run.log, w = 460, h = 118, X = i => 58 + i * 52, Y = d => 52 - clamp(d, -32, 32) * 1.3; if (!L.length) return ''; return `<h3>出来形管理図（柱の間、±${TOL}mm）</h3><svg viewBox="0 0 ${w} ${h}" class="ct">${[[TOL, 1], [0, 0], [-TOL, 1]].map(([v, q]) => `<path d="M46 ${Y(v)}H${w - 6}" stroke="${q ? '#d8322a' : '#9aa3b2'}" stroke-width="2" ${q ? 'stroke-dasharray="7 5"' : ''}/><text x="40" y="${Y(v) + 5}" text-anchor="end">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</text>`).join('')}<polyline points="${L.map((q, i) => X(i) + ',' + Y(q.d)).join(' ')}" fill="none" stroke="#1f6fd0" stroke-width="3"/>${L.map((q, i) => `<circle cx="${X(i)}" cy="${Y(q.d)}" r="6" fill="${Math.abs(q.d) > TOL ? '#d8322a' : '#1f6fd0'}"/><text x="${X(i)}" y="${h - 4}" text-anchor="middle">${q.f}階${q.i}</text>`).join('')}</svg>`; }
+
+  // ---- 墨出し。測量機をのぞき、赤白のポールの足元に十字を合わせて打つ。ずれは型枠の出来形に響く ----
+  const newPt = () => { const a = R() * 6.28, d = 45 + R() * 30; return { x: Math.cos(a) * d, y: Math.sin(a) * d * .7, vx: 0, vy: 0 }; }, wob = q => { const k = has('ts') ? 1.2 : 3.6; return [k * Math.sin(q * 2.3), k * Math.sin(q * 1.7 + 1)]; };
+  function survey(dt) { const s = D.sv; if (!s) return; s.vx += (inp.x * 85 - s.vx) * Math.min(1, dt * 11); s.vy += (inp.y * 85 - s.vy) * Math.min(1, dt * 11); s.x = clamp(s.x - s.vx * dt, -95, 95); s.y = clamp(s.y - s.vy * dt, -95, 95); }
+  function sight() { const s = D.sv, [a, b] = wob(t); return [s.x + a, s.y + b]; }
+  function hitPt() { const s = D.sv, e = Math.hypot(...sight()), z = run.zones[s.i]; if (e > 30) { A.bad(); s.msg = '遠い。もっと寄せる'; return; } s.e = Math.max(s.e, e); A.stamp(); if (++s.n < 2) { Object.assign(s, newPt(), { msg: `1点目 ずれ${Math.round(e)}mm。もう1点` }); return; } z.err = s.e; z.s = 1; z.p = 0; D.sv = null; $('survey').hidden = true; P.lock = .2; const g = s.e < 9; g ? A.ok() : A.pop(); float(`墨出し ずれ${Math.round(s.e)}mm${g ? '' : '。出来形に響くかも'}`, P.x, P.y + 2.5, P.z, g ? 'good' : 'bad'); order(); }
+  function drawSight() { const s = D.sv; if (!s) return; const c = $('svc'), k = c.getContext('2d'), [x, y] = sight(), S = 2.3, X = 150 + x * S, Y = 160 + y * S; k.clearRect(0, 0, 300, 300); k.save(); k.beginPath(); k.arc(150, 150, 146, 0, 7); k.clip(); k.fillStyle = '#c3c6c9'; k.fillRect(0, 0, 300, 300); k.strokeStyle = '#aeb2b6'; k.lineWidth = 2; for (let i = -8; i < 9; i++) { k.beginPath(); k.moveTo(X + i * 60, 0); k.lineTo(X + i * 60, 300); k.moveTo(0, Y + i * 60); k.lineTo(300, Y + i * 60); k.stroke(); } k.strokeStyle = '#1f6fd0'; k.lineWidth = 3; k.beginPath(); k.moveTo(X, 0); k.lineTo(X, 300); k.moveTo(0, Y); k.lineTo(300, Y); k.stroke(); for (let i = 0; i < 9; i++) { k.fillStyle = i % 2 ? '#fff' : '#d8322a'; k.fillRect(X - 7, Y - 14 - i * 34 - 34, 14, 34); } k.fillStyle = '#22304a'; k.beginPath(); k.moveTo(X - 7, Y - 14); k.lineTo(X + 7, Y - 14); k.lineTo(X, Y); k.fill(); k.restore(); const e = Math.hypot(x, y); k.strokeStyle = e < 9 ? '#1d9a55' : '#22304a'; k.lineWidth = 3; k.beginPath(); k.moveTo(150, 10); k.lineTo(150, 290); k.moveTo(10, 160); k.lineTo(290, 160); k.stroke(); k.lineWidth = 4; k.beginPath(); k.arc(150, 160, 9 * S, 0, 7); k.stroke(); k.strokeStyle = '#22304a'; k.lineWidth = 7; k.beginPath(); k.arc(150, 150, 146, 0, 7); k.stroke(); const m = s.msg || (e < 9 ? 'いま、打つ！' : touch ? '左の丸で、ポールの足元に十字を合わせる' : 'WASDで、ポールの足元に十字を合わせる'); if ($('svt').textContent !== m) $('svt').textContent = m; if (s.msg && Math.hypot(s.vx, s.vy) > 40) s.msg = ''; }
+  G.answer = v => { const a = D && D.ask; if (!a) return; D.ask = null; $('ask').hidden = true; a.on(v); };
+  function phone(dt) { if (D.ask) { if ((D.ask.sec -= dt) <= 0) G.answer(2); return; } if (D.desk || D.sv || D.T > 990 || (D.phone -= dt) > 0) return; D.phone = N.phone * (.75 + R() * .5); let i; do i = R() * CALL.length | 0; while (i === G.lastCall); G.lastCall = i; const c = CALL[i]; A.ring(); ask({ who: `電話：${c[0]}`, t: c[1], a: c[2], b: c[3], sec: 10, on: v => { if (v === 2) { A.bad(); paper(1, '電話に出なかった'); } else c[4 + v](); } }); }
+
+  // ---- 雨と検査 ----
+  function events(dt) {
+    if (D.rainAt && D.T > D.rainAt) { D.rainAt = 0; D.fore = 13; band('もうすぐ雨', '打ったばかりの床にシートを', 'rain'); A.bad(); } if (D.fore > 0 && (D.fore -= dt) <= 0) { D.rain = 15; A.thud(); }
+    if (D.rain > 0) { D.rain -= dt; for (const z of run.zones) if (z.s === 6 && !z.sheet && !z.hit) { z.hit = 1; z.p = Math.max(0, z.p - .9); A.bad(); paper(2, '床が雨でぼこぼこ'); } if (D.rain <= 0) for (const z of run.zones) z.sheet = 0; }
+    for (const z of run.zones) if (z.s === 6) { z.p += dt / N.cure * (D.rain > 0 && !z.sheet ? .3 : 1); if (z.p >= 1) { z.s = 7; z.p = 0; z.sheet = z.hit = 0; A.ok(); checkFloor(); break; } }
+    if (D.insp === 1 && D.T > 810) { D.insp = 2; band('30分後に検査', '危ない所を片づけろ。出来形の規格外も見られる', 'bad'); A.ring(); } if (D.insp === 2 && D.T > 850) { D.insp = 3; boss.visible = true; Object.assign(boss.d, { x: 9.2, z: 11, up: false }); }
+    if (D.insp === 3 && walk(boss.d, 2, 5, false, 3, dt)) { D.insp = 4; D.bossT = 2.2; const n = D.haz.length, m = run.ng - (run.ngs || 0); if (!n && !m) { paper(-4, '検査 一発合格'); band('検査 合格', '書類が減った'); A.big(); for (const k in crews) crews[k].mood = 20; } else { paper(n + m * 3, '検査の指摘'); band(`指摘 ${n + m}件`, `${m ? `出来形の規格外${m}か所　` : ''}${n ? `危ない所${n}か所` : ''}`, 'bad'); A.bad(); run.ngs = run.ng; } } if (D.insp === 4 && (D.bossT -= dt) <= 0 && walk(boss.d, 9.4, 13, false, 3.4, dt)) { D.insp = 5; boss.visible = false; }
+    if (D.slow > 0) D.slow -= dt;
+    if (has('new') && D.T < 1020) { const n = newbie.d, h = D.haz.filter(h => h.age > 5).sort((a, b) => a.age - b.age)[0]; newbie.act = ''; if (h) { if (walk(n, h.x, h.z, h.up, 3, dt, 1)) { newbie.act = 'yoshi'; n.w = (n.w || 0) + dt; if (n.w > 1.6) { n.w = 0; yoshi(h, 1); } } else n.w = 0; } else n.sp = 0; }
+    if (!D.end && D.T >= 1020) { D.end = 1; D.sv = null; $('survey').hidden = true; A.chime(); for (const h of D.haz) h.gone = 1; for (const z of run.zones) { if (z.on && z.mix) { z.mix.st = 'done'; z.mix = null; z.s = 6; z.p = 0; z.on = null; } else z.on = null; } D.due = []; for (const k of D.trucks) k.st = 'done'; run.papers += has('tab') ? 1 : 3; if (D.ask) G.answer(2); drawBuilding(); if (run.day === 5) return finish(false); band('17時', run.papers ? `書類が${run.papers}枚。事務所で片づけて帰ろう` : '書類なし。門から帰れる'); }
+    if (D.T >= 1440) { float('終電', P.x, P.y + 2.4, P.z); goHome(); }
+  }
+
+  // ---- 自分の動きと、いまできること ----
+  function choices() {
+    const o = [], d = (x, z) => Math.hypot(P.x - x, P.z - z), near = (a, f) => a.filter(f).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0]; if (D.sv) return { l: '打つ', now: hitPt }; if (P.lock > 0 || D.stun > 0 || D.desk) return null;
+    const k = D.trucks.find(k => k.st === 'wait' && k.kind !== 'mix' && Math.abs(P.x - 11.5) < 3.2 && Math.abs(P.z - k.z) < 4.2); if (k && !D.ask) return { l: '検品', now: () => { k.st = 'chk'; check(k); } };
+    const h = near(D.haz, h => h.up === !!P.up && d(h.x, h.z) < 1.9); if (h) return { l: 'ヨシ！', sec: .32, id: h, act: 'yoshi', now: () => yoshi(h) };
+    const i = zoneAt(P.x, P.z), z = i >= 0 && run.zones[i]; if (z && z.s === 0) return { l: '測量', now: () => { D.sv = Object.assign({ i, n: 0, e: 0 }, newPt()); $('survey').hidden = false; A.pop(); } }; if (z && z.s === 4 && !D.ask) return { l: '出来形', now: () => measure(i) }; if (z && z.s === 2) return { l: '撮る', id: 'cam', act: 'photo', now: () => { const q = Math.abs(needle() - .5); A.shut(); flash = 1; P.lock = .35; if (q < .17) { z.s = 3; z.p = 0; run.photos++; paper(0); float('よく写ってる', P.x, P.y + 2.4, P.z, 'good'); A.ok(); order(); } else float('ブレた', P.x, P.y + 2.4, P.z, 'bad'); } };
+    if (z && z.s === 6 && !z.sheet && (D.rain > 0 || D.fore > 0)) return { l: 'シート', sec: .6, id: 'sh' + i, act: 'work', now: () => { z.sheet = 1; A.ok(); float('かけた', P.x, P.y + 2.4, P.z, 'good'); } };
+    if (D.end) { if (d(GATE.x, GATE.z) < 2.6) return { l: '帰る', now: goHome }; }
+    if (d(DESK.x, DESK.z) < 1.9 && run.papers) return { l: '書類', now: desk };
+    return null;
+  }
+  const needle = () => .5 + .5 * Math.sin(t * 3.6); let flash = 0, opt = null, held = false;
+  function player(dt) {
+    let x = inp.x, y = inp.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (P.lock > 0) P.lock -= dt; if (D.stun > 0) D.stun -= dt; if (P.yo > 0) P.yo -= dt; survey(dt); const free = !D.sv && !D.desk && !(D.stun > 0) && !(P.lock > 0), v = free ? spd() * Math.min(1, l) : 0; P.sp = 0;
+    if (v > .3) { const s = v * dt, y0 = P.y, in0 = solid(P.x, P.z), ok = (a, b) => (in0 && a > -9.2 && a < 13.2 && b > -9.3 && b < 9.6 || !solid(a, b)) && Math.abs(ht(a, b) - y0) < .46; let nx = P.x + x * s, nz = P.z + y * s; if (!ok(nx, nz)) { if (ok(nx, P.z)) nz = P.z; else if (ok(P.x, nz)) nx = P.x; else { nx = P.x; nz = P.z; } } if (nx !== P.x || nz !== P.z) P.sp = v; P.x = nx; P.z = nz; const a = Math.atan2(x, y), d = Math.atan2(Math.sin(a - P.a), Math.cos(a - P.a)); P.a += d * Math.min(1, dt * 14); P.st = (P.st || 0) + s; if (P.st > 1.5) { P.st = 0; A.step(); } } P.y = ht(P.x, P.z); P.up = onSlab(P.x, P.z) || onLand(P.x, P.z) || onRamp(P.x, P.z);
+    opt = choices(); const id = opt ? opt.id || opt.l : ''; if (id !== D.holdK) { D.holdK = id; D.hold = 0; } P.act = P.yo > 0 ? 'yoshi' : D.sv ? 'photo' : D.stun > 0 ? 'write' : D.desk ? 'write' : ''; if (inp.act && opt) { if (opt.sec) { D.hold += dt; P.act = opt.act; if (D.hold >= opt.sec) { D.hold = 0; opt.now(); } } else if (!held) opt.now(); } else D.hold = 0; held = !!inp.act; if (D.cheer > 0 && !P.act && P.sp < .1) P.act = 'cheer';
+  }
+
+  // ---- 机 ----
+  const DOC = ['納品書', '日報', '安全日誌', '打設記録', '請求書', '写真台帳', '作業届', '点検表']; let doc = null;
+  function desk() { if (!run.papers) return; D.desk = 1; $('desk').hidden = false; $('order').hidden = true; A.pop(); sheet(); }
+  function sheet() { if (!run.papers) return leave(); const f = [['工事名', '5日ビル新築'], ['日付', `12月${run.day}日`], ['数量', `${2 + R() * 40 | 0}${pick(['束', '本', '枚'])}`], ['担当', pick(['佐藤', '田中', '山本', '鈴木', '高橋'])]], bad = R() < .34; if (bad) f[1 + (R() * 3 | 0)][1] = '　'; doc = { bad }; $('sheet').innerHTML = `<h3>${pick(DOC)}</h3>${f.map(a => `<p><span>${a[0]}</span>${a[1]}</p>`).join('')}`; $('deskn').textContent = `残り${run.papers}枚`; $('sta').textContent = touch ? 'ハンコ' : 'E　ハンコ'; $('ret').textContent = touch ? '戻す' : 'Q　戻す'; }
+  G.stamp = v => { if (!doc || !D.desk) return; const good = v === !doc.bad; doc = null; if (v) { A.stamp(); $('sheet').insertAdjacentHTML('beforeend', '<em>済</em>'); } else A.pop(); if (good) { run.papers = Math.max(0, run.papers - (has('two') && v ? 2 : 1)); run.stamp++; $('deskh').textContent = '記入もれは、戻す'; } else { A.bad(); run.papers++; $('deskh').textContent = v ? '記入もれだった。1枚ふえた' : 'ちゃんと書いてあった。1枚ふえた'; } D.next = good ? .26 : .9; };
+  function leave() { D.desk = 0; doc = null; $('desk').hidden = true; $('order').hidden = false; if (!run.papers) { A.big(); float('書類なし！', P.x, P.y + 2.5, P.z, 'good'); } }
+  G.leave = leave;
+
+  // ---- 帰宅、翌日、終わり ----
+  const clock = m => `${m / 60 | 0}:${String((m / 10 | 0) * 10 % 60).padStart(2, '0')}`;
+  const UP = { ts: ['新しい測量機', '墨出しの十字が、ほとんどゆれない', '<rect x="19" y="8" width="22" height="20" rx="4"/><circle cx="30" cy="18" r="4"/><path d="M30 28L16 54M30 28L44 54M30 28v24"/>'], shoe: ['いい安全靴', '走るのが2割速くなる', '<path d="M12 18h16v14l18 6v10H12z"/>'], new: ['新人が入る', '危ない所を見つけて、代わりに片づける', '<circle cx="30" cy="22" r="11"/><path d="M12 52c2-22 34-22 36 0z"/>'], two: ['でかいハンコ', '1回で2枚片づく', '<path d="M24 8h12v20h8v10H16V28h8z"/><path d="M14 48h32"/>'], re: ['鉄筋屋の応援', '鉄筋が3割ほど速くなる', '<path d="M18 8v44M30 8v44M42 8v44M10 20h40M10 38h40"/>'], fo: ['大工の応援', '型枠が3割ほど速くなる', '<path d="M12 14h28v12H12z"/><path d="M26 26v26"/>'], tab: ['タブレット', 'ふつうの書類が半分になる', '<rect x="12" y="8" width="36" height="44" rx="5"/><path d="M20 20h20M20 30h20"/>'], guard: ['片づけ当番', '危ない所が増えにくくなる', '<path d="M30 8L14 50h32z"/><path d="M22 32h16"/>'], coffee: ['濃いコーヒー', '遅く帰っても、寝不足にならない', '<path d="M12 18h28v26H12zM40 24h8v12h-8"/>'] };
+  function card(h) { $('card').innerHTML = h; $('modal').hidden = false; }
+  function goHome() {
+    if (mode !== 'play') return; mode = 'night'; if (D.desk) leave(); const T0 = D.T, left = run.papers, late = has('coffee') ? 0 : T0 > 1290 ? 2 : T0 > 1170 ? 1 : 0; run.tired = late; run.homes.push(T0); const more = Math.ceil(left * .3); run.papers += more; A.music(false); const opts = Object.keys(UP).filter(k => !has(k)).sort(() => R() - .5).slice(0, 3);
+    card(`<h2>${clock(T0)} 帰宅</h2><p>${T0 < 1080 ? '明るいうちに帰れた。家族が驚いている。' : late === 2 ? 'ほとんど寝られない。明日は足が重い。' : late ? '寝不足だ。明日は足が少し重い。' : 'まずまずの時間。'}</p><div class="row"><span>工事の進み</span><b>${done()}% </b></div>${left ? `<div class="row"><span>残した書類</span><b>${left}枚（ひと晩で+${more}枚）</b></div>` : ''}${chart()}<h3>明日から使うものを1つ選ぶ</h3><div class="pick">${opts.map(k => `<button data-k="${k}"><svg viewBox="0 0 60 60" fill="#ffd23e" stroke="#22304a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${UP[k][2]}</svg><b>${UP[k][0]}</b><span>${UP[k][1]}</span></button>`).join('')}</div>`);
+    $('card').querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { run.ups.push(b.dataset.k); run.day++; clearDay(); mode = 'play'; $('modal').hidden = true; newDay(); save({ run: Object.assign({}, run, { zones: run.zones.map(z => ({ s: z.s, p: z.p, paid: z.paid, err: z.err, dv: z.dv })) }) }); }; });
+  }
+  function clearDay() { for (const k of D.trucks) scene.remove(k.m); for (const h of D.haz) scene.remove(h.m); boss.visible = false; }
+  const prog = z => Math.min(1, [0, .06, .4, .43, .74, .78, .97, 1][z.s] + z.p * [0, .34, 0, .31, 0, .19, .03, 0][z.s]);
+  const done = () => Math.min(100, Math.round((run.f * 2 + (run.f < FLOORS ? run.zones.reduce((s, z) => s + prog(z), 0) : 0)) / (FLOORS * 2) * 100));
+  function finish(ok) {
+    if (mode !== 'play') return; mode = 'end'; if (D.desk) leave(); $('survey').hidden = $('ask').hidden = $('order').hidden = $('act').hidden = $('stick').hidden = true; D.ask = null; hud(); $('todo').textContent = ok ? '4階建て、完成' : '時間切れ'; const early = ok ? (5 - run.day) * 540 + (1020 - Math.min(1020, D.T)) : 0, av = run.homes.length ? run.homes.reduce((a, b) => a + b, 0) / run.homes.length : 1020, pt = ok ? early / 6 + Math.max(0, 1260 - av) / 4 + run.yoshi - run.acc * 6 - run.ng * 12 - run.papers : 0, rank = !ok ? '間に合わず' : pt > 230 ? '伝説の監督' : pt > 150 ? '名監督' : pt > 85 ? '一人前' : 'ぎりぎり監督', s = load(), nb = ok && (!s.best || pt > s.best.pt); save({ run: null, best: nb ? { pt, rank, day: run.day, t: D.T } : s.best }); A.music(false); ok ? A.big() : A.bad(); D.cheer = ok ? 1e9 : 0; for (const k in crews) if (ok) crews[k].act = 'cheer';
+    const text = ok ? `「5日で建てろ！」${run.day}日目の${clock(D.T)}に4階建てが完成。ヨシ！${run.yoshi}回、ハンコ${run.stamp}枚。${rank}。` : `「5日で建てろ！」${done()}%で時間切れ。ヨシ！${run.yoshi}回、ハンコ${run.stamp}枚。`; setTimeout(() => { card(`<h2>${ok ? '竣工！' : '間に合わなかった'}</h2><p>${ok ? `${run.day}日目の${clock(D.T)}に完成。${rank}${nb ? '。自己最高' : ''}` : `できたのは${done()}%。引き渡しは延期になった。`}</p><div class="row"><span>帰れた時刻の平均</span><b>${clock(av)}</b></div><div class="row"><span>ヨシ！</span><b>${run.yoshi}回</b></div><div class="row"><span>押したハンコ</span><b>${run.stamp}枚</b></div><div class="row"><span>事故</span><b>${run.acc}回</b></div><div class="row"><span>出来形 規格内</span><b>${run.log.length - run.ng}/${run.log.length}か所</b></div>${chart()}<div class="go"><button class="big" id="a">もう一度建てる</button><button id="c">結果をコピー</button></div>`); $('a').onclick = () => { clearDay(); G.begin(false); }; $('c').onclick = async () => { try { await navigator.clipboard.writeText(text); $('c').textContent = 'コピーした'; } catch (e) { $('c').textContent = 'コピーできなかった'; } }; }, ok ? 3200 : 1200); if (ok) band('竣工！', `${run.day}日目 ${clock(D.T)}`);
+  }
+
+  // ---- 画面の文字 ----
+  let bandT = 0; function band(b, s, c) { const e = $('band'); e.hidden = true; void e.offsetWidth; e.className = c || ''; e.children[0].textContent = s || ''; e.children[1].textContent = b; e.hidden = false; bandT = 2.1; }
+  const marks = new Map(), fl = [], v3 = new T.Vector3(); let seen = new Set();
+  function proj(e, x, y, z, edge) { v3.set(x, y, z).project(cam); let a = (v3.x * .5 + .5) * innerWidth, b = (-v3.y * .5 + .5) * innerHeight; const off = v3.z > 1 || a < 0 || a > innerWidth || b < 60 || b > innerHeight; if (off && !edge) { e.style.visibility = 'hidden'; return; } if (edge) { a = clamp(a, 62, innerWidth - 62); b = clamp(b, 128, innerHeight - (touch ? 190 : 90)); } e.style.visibility = ''; e.style.transform = `translate(${a | 0}px,${b | 0}px) translate(-50%,-100%)`; }
+  function mark(id, s, x, y, z, c, p, edge) { seen.add(id); let m = marks.get(id); if (!m) { m = { e: document.createElement('div') }; $('marks').append(m.e); marks.set(id, m); } const k = s + (p === undefined ? '' : '#'); if (m.k !== k) { m.k = k; m.e.innerHTML = s + (p === undefined ? '' : '<u></u>'); } m.e.className = 'mk ' + (c || ''); if (p !== undefined) m.e.lastChild.style.setProperty('--p', (p * 100 | 0) + '%'); proj(m.e, x, y, z, edge); }
+  function float(s, x, y, z, c) { const e = document.createElement('div'); e.className = 'fl ' + (c || ''); e.textContent = s; $('marks').append(e); const n = fl.filter(f => f.t > .9 && Math.hypot(f.x - x, f.z - z) < 3).length; fl.push({ e, x, y: y + n * .75, z, t: 1.5 }); }
+  function labels(dt) {
+    seen = new Set(); if (mode === 'play') {
+      if (cur) run.zones.forEach((z, i) => { const c = z.on, x = zx(i), y = H() + 1.6, s = z.s, here = zoneAt(P.x, P.z) === i, wet = D.rain > 0 || D.fore > 0; if (s === 7 || D.sv) return; if (s === 2) { const q = needle(); mark('z' + i, here ? 'まん中で撮る' : '写真を撮る', here ? P.x : x, here ? P.y + 2.7 : y, here ? P.z : -4, here && Math.abs(q - .5) < .17 ? 'hot' : here ? '' : 'hot', here ? q : undefined, true); } else if (s === 0 || s === 4) mark('z' + i, s ? '出来形を測る' : '墨出し（測量）', x, y, -4, 'hot', undefined, true); else if (s === 6) mark('z' + i, z.sheet ? '養生中（シート）' : wet ? 'シートをかける' : '養生中', x, y, -4, !z.sheet && wet ? 'bad' : 'dim', z.p); else if (s === 5 && c && c.st === 'work' && !z.mix) mark('z' + i, '生コン待ち', x, y, -4, 'bad'); else if (!ready(z)) mark('z' + i, s === 1 ? '鉄筋がない' : '型枠がない', x, y, -4, 'bad'); else mark('z' + i, STEP[s], x, y, -4, c ? '' : 'dim', z.p); });
+      for (const k in crews) { const c = crews[k]; if (!c.men[0].visible || D.end) continue; if (c.stun > 0) mark('c' + k, 'いたた', c.x, yOf(c) + 2.1, c.z, 'bad'); else if (c.st === 'prep') mark('c' + k, WHO[k] + ' 下ごしらえ', c.x, 2.1, c.z, 'dim'); else if (c.st === 'aid' && c.act === 'work') mark('c' + k, WHO[k] + ' 手元', c.x, yOf(c) + 2.1, c.z, 'dim'); }
+      for (const [i, h] of D.haz.entries()) { h.id = h.id || ++G.uid; mark('h' + h.id, h.age > N.hazLife - 11 ? '危ない！' : '！', h.x, h.m.position.y + 1.1, h.z, h.age > N.hazLife - 11 ? 'bad' : 'hot', undefined, h.age > N.hazLife - 11); }
+      D.trucks.forEach(k => { if (k.st !== 'wait') return; k.id = k.id || ++G.uid; const f = k.kind === 'mix' ? N.fresh : 32; mark('t' + k.id, k.kind === 'mix' ? '生コン' : `${KN[k.kind]} 検品`, 11.5, 3.5, k.z, f - k.age < 12 ? 'bad' : 'hot', 1 - k.age / f, true); }); if (D.end) { mark('gate', '帰る', GATE.x, 2.4, GATE.z, 'hot', undefined, true); if (run.papers) mark('desk', `書類 ${run.papers}枚`, DESK.x, 2.2, DESK.z - 1, 'hot', undefined, true); } else if (run.papers > 7) mark('desk', `書類 ${run.papers}枚`, DESK.x, 2.2, DESK.z - 1, 'dim');
+      if (D.stun > 0) mark('me', '対応中', P.x, P.y + 2.2, P.z, '');
+    } for (const [k, m] of marks) if (!seen.has(k)) { m.e.remove(); marks.delete(k); } for (const f of fl) { f.t -= dt; if (f.t <= 0) f.e.remove(); else proj(f.e, f.x, f.y, f.z, true); } for (let i = fl.length; i--;) if (fl[i].t <= 0) fl.splice(i, 1); if (bandT > 0 && (bandT -= dt) <= 0) $('band').hidden = true;
+  }
+  G.uid = 0;
+  function todo() {
+    if (D.end) return run.papers ? '事務所で書類を片づける。残して帰ってもいい' : '門から帰る'; if (D.fore > 0) return '雨が来る。養生中の床にシートを'; const w = D.trucks.find(k => k.st === 'wait' && k.kind !== 'mix'); if (w) return `門に${KN[w.kind]}が来た。数を確かめる`; const Z = run.zones, mx = D.trucks.some(k => k.kind === 'mix') || D.due.some(d => d.k === 'mix'); if (D.sv) return 'ポールの足元に十字を合わせて打つ。2点'; if (Z.some(z => z.s === 0)) return '床の上で墨出し。これがないと鉄筋屋が始められない'; if (Z.some(z => z.s === 4)) return '型枠の出来形を測る。合格なら生コンへ'; if (Z.some(z => z.s === 2)) return '型枠でかくれる前に、鉄筋の写真を撮る';
+    for (const z of Z) { if (z.s === 1 && !ready(z)) return '鉄筋がない。頼む'; if (z.s === 3 && !ready(z)) return '型枠がない。頼む'; } if (!mx && Z.some(z => z.s === 5)) return '生コンを頼む'; if (!mx && Z.some(z => z.s === 3 && z.p > .5)) return 'そろそろ生コンを頼んでおく'; if (D.haz.length) return '危ない所に近づいて、ヨシ！'; if (run.papers > 3) return '手があいたら、事務所で書類を減らす'; return '次に足りなくなる材料を、先に頼んでおく';
+  }
+  function hud() { $('day').textContent = `${run.day}日目${D.end ? ' 残業' : ''}`; $('now').textContent = clock(D.T); $('clock').className = D.end ? 'late' : ''; $('floors').innerHTML = Array.from({ length: FLOORS * 2 }, (_, i) => { const f = i >> 1; if (f < run.f) return '<i class="ok"></i>'; if (f > run.f) return '<i></i>'; const z = run.zones[i & 1], p = prog(z); return z.s === 7 ? '<i class="ok"></i>' : `<i style="--p:${p * 100 | 0}%"></i>`; }).join(''); $('todo').textContent = todo(); $('pn').textContent = run.papers + '枚'; $('paper').className = run.papers > 11 ? 'many' : ''; $('home').textContent = `帰宅 ${clock(Math.max(D.T, 1020) + run.papers * (has('two') ? 5 : 8) + 20)}`; order(); }
+  function order() { if (!run || !D) return; [['o1', 're'], ['o2', 'fo'], ['o3', 'mix']].forEach(([id, k]) => { const d = D.due.find(d => d.k === k), w = D.trucks.find(o => o.kind === k && o.st !== 'done'), n = run[k], s = d ? `あと${Math.ceil(d.t)}秒` : w ? (w.st === 'in' ? '門に来る' : w.st === 'pour' ? '打設中' : '門で待ち') : k === 'mix' ? '頼む' : `残り${n}`; const b = $(id).querySelector('b'); if (b.textContent !== s) b.textContent = s; $(id).className = !d && !w && (k === 'mix' ? run.zones.some(z => z.s === 5 && !z.mix || z.s === 4 || z.s === 3 && z.p > .5) : n < 1) ? 'low' : ''; }); }
+
+  // ---- 1こま ----
+  function step(dt) {
+    t += dt; D.T += dt * (D.end ? N.over : N.rate); if (D.cheer > 0) D.cheer -= dt; player(dt); if (mode !== 'play') return; if (D.next > 0 && (D.next -= dt) <= 0 && D.desk) sheet(); trucks(dt); for (const k in crews) if (!(D.slow > 0 && crews[k].st === 'work')) crewStep(crews[k], dt); if (D.hz2 > 0 && D.hz < .2) { D.hz2--; } hazards(dt); phone(dt); if (mode === 'play') events(dt);
+  }
+  G.step = step; G.hud = hud; G.state = () => ({ run, D, P, crews, mode, opt }); G.done = done; G.solid = solid; G.SB = SB; G.sight = sight; G.conv = conv;
+  function draw(dt) {
+    const pl = mode !== 'title'; P.position.set(P.x, P.y, P.z); P.rotation.y = P.a; K.anim(P, dt, P.sp || 0, P.act, t); for (const k in crews) { const c = crews[k], y = yOf(c); c.men.forEach((m, i) => { const w = c.st === 'work' || c.st === 'aid' && c.act === 'work', ox = i ? (w ? -1.5 : -.75) : w ? 1 : 0, oz = i ? (w ? -2.4 : -.45) : 0, tx = c.x + ox, tz = c.z + oz, up = c.up && !onSlab(c.x, c.z); m.position.x += ((up ? c.x : tx) - m.position.x) * Math.min(1, dt * 9); m.position.z += ((up ? c.z + i * .9 : tz) - m.position.z) * Math.min(1, dt * 9); m.position.y = c.up ? (onRamp(m.position.x, m.position.z) ? ht(m.position.x, m.position.z) : y) : y; const a = w ? i * 2.2 + 3 : c.a || 0; m.rotation.y += Math.atan2(Math.sin(a - m.rotation.y), Math.cos(a - m.rotation.y)) * Math.min(1, dt * 10); K.anim(m, dt, c.sp || 0, D.cheer > 0 && !(c.stun > 0) ? 'cheer' : c.act, t + i); }); }
+    for (const m of [newbie, boss]) if (m.visible) { const d = m.d; m.position.set(d.x, yOf(d), d.z); m.rotation.y = d.a || 0; K.anim(m, dt, d.sp || 0, m === boss ? (D.insp === 4 ? 'write' : '') : m.act, t); }
+    showBuilding(); for (const h of D.haz) h.m.scale.setScalar(Math.min(1, .3 + h.age * 3) * (1 + (h.age > N.hazLife - 11 ? Math.sin(t * 12) * .06 : 0)));
+    const por = innerWidth < innerHeight; if (pl) { const k = por ? 1.42 : 1.12, y = P.y; look.x += (P.x * .93 - look.x) * Math.min(1, dt * 6); look.y += (y + .8 - look.y) * Math.min(1, dt * 5); look.z += (P.z - .6 - look.z) * Math.min(1, dt * 6); if (mode === 'end') { G.e = (G.e || 0) + dt; cam.position.lerp(v3.set(Math.sin(G.e * .25) * 24, 13, 15), dt * 1.4); cam.lookAt(0, 5, -4); } else { G.e = 0; cam.position.set(look.x, look.y + 9.6 * k, look.z + 9.2 * k); cam.lookAt(look); } } else { const a = t * .07; cam.position.set(Math.sin(a) * 6 + (por ? 0 : -5), por ? 17 : 11, por ? 34 : 21); cam.lookAt(por ? 0 : -5, por ? -4 : 3.6, -3); }
+    const n = pl && D.T > 990 ? clamp((D.T - 990) / 110, 0, 1) : 0, rn = pl && D.rain > 0 ? 1 : pl && D.fore > 0 ? .5 : 0; bg.set(0xa8d8f0).lerp(tmp.set(0x8794a6), rn * .8).lerp(tmp.set(0x1b2550), n); scene.background.copy(bg).convertSRGBToLinear(); scene.fog.color.copy(scene.background); sun.intensity = 1.02 * (1 - n * .82) * (1 - rn * .5); hemi.intensity = .56 * (1 - n * .5) * (1 - rn * .15); lamp.intensity = n * 1.6; sun.position.set(look.x + 9, look.y + 20, look.z + 12); sun.target.position.copy(look); sun.target.updateMatrixWorld(); lamp.position.set(-6, 2.6, 6.2); rainM.visible = pl && D.rain > 0; if (rainM.visible) rainM.position.set(look.x, look.y - (t * 19 % 6), look.z);
+    if (flash > 0) { flash -= dt * 4; r.toneMappingExposure = 1 + Math.max(0, flash) * 1.6; } $('tired').style.opacity = pl && mode === 'play' ? (run.tired * .4) : 0; if (pl) { const b = $('act'); if (mode === 'play') { const l = opt ? opt.l : '', q = opt && opt.sec && opt.sec < 9 ? D.hold / opt.sec : 0; if (b.dataset.l !== l) { b.dataset.l = l; b.lastChild.innerHTML = l ? l + (touch ? '' : '<br><small>スペース</small>') : ''; b.className = l ? '' : 'none'; } b.style.setProperty('--p', (q * 100 | 0) + '%'); if (D.ask) $('askb').style.transform = `scaleX(${clamp(D.ask.sec / D.ask.t0, 0, 1)})`; } }
+    if (pl && D.sv) drawSight(); cam.updateMatrixWorld(); labels(dt);
+  }
+  const look = new T.Vector3(-2, 1, 4), bg = new T.Color(), tmp = new T.Color(); let lamp, last = 0, hT = 0, af = 0, at = 0;
+  function frame(n) { requestAnimationFrame(frame); const dt = Math.min(.05, (n - last) / 1000 || 0); last = n; if (document.hidden) return; if (mode === 'play' && !G.pause) { step(dt); if ((hT -= dt) <= 0 && mode === 'play') { hT = .15; hud(); } A.music(true, D.end ? .8 : D.T > 930 ? 1.25 : D.trucks.length + D.haz.length > 4 ? 1.12 : 1, !!D.end); } else t += dt; draw(dt); r.render(scene, cam); af++; at += dt; if (af >= 60) { const m = at / af * 1000, p = r.getPixelRatio(); af = at = 0; if (t > 3 && m > 24 && p > .75) { r.setPixelRatio(Math.max(.75, p * .84)); size(); } } }
+  function size() { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+
+  // ---- 入力 ----
+  function input() {
+    const keys = {}, upd = () => { inp.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); inp.y = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); inp.act = keys.Space || keys.Enter ? 1 : 0; }, two = v => { if (mode !== 'play') return; if (D.ask) G.answer(v); else if (D.desk) G.stamp(v === 1); };
+    addEventListener('keydown', e => { if (e.repeat) { if (e.code === 'Space' && mode === 'play') e.preventDefault(); return; } if (mode !== 'play') return; if (e.code === 'KeyQ') return two(0); if (e.code === 'KeyE') return two(1); if (/^(Digit|Numpad)[123]$/.test(e.code)) return G.order(['re', 'fo', 'mix'][+e.code.slice(-1) - 1]); if (e.code === 'Escape' && D.desk) return leave(); if (/^(Key[WASD]|Arrow|Space|Enter)/.test(e.code)) { e.preventDefault(); if (D.desk && !/Space|Enter/.test(e.code)) leave(); keys[e.code] = 1; upd(); } }); addEventListener('keyup', e => { delete keys[e.code]; upd(); }); addEventListener('blur', () => { for (const k in keys) delete keys[k]; upd(); });
+    const tap = (id, f) => $(id).addEventListener('click', e => { f(); e.currentTarget.blur(); }); tap('qa', () => two(0)); tap('qb', () => two(1)); tap('ret', () => two(0)); tap('sta', () => two(1)); tap('o1', () => G.order('re')); tap('o2', () => G.order('fo')); tap('o3', () => G.order('mix')); $('mute').onclick = () => { $('mute').textContent = A.mute() ? '音あり' : '音なし'; $('mute').blur(); };
+    const b = $('act'), off = () => { inp.act = 0; }; b.addEventListener('pointerdown', e => { e.preventDefault(); inp.act = 1; try { b.setPointerCapture(e.pointerId); } catch (x) { } }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
+    const s = $('stick'), nb = s.firstElementChild; let id = null; const mv = e => { const q = s.getBoundingClientRect(); let x = (e.clientX - q.left - 67) / 46, y = (e.clientY - q.top - 67) / 46; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } nb.style.transform = `translate(${x * 40}px,${y * 40}px)`; if (l < .18) x = y = 0; else if (D && D.desk) leave(); inp.x = x; inp.y = y; }; s.addEventListener('pointerdown', e => { id = e.pointerId; try { s.setPointerCapture(id); } catch (x) { } mv(e); }); s.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); for (const n of ['pointerup', 'pointercancel']) s.addEventListener(n, e => { if (e.pointerId === id) { id = null; inp.x = inp.y = 0; nb.style.transform = ''; } }); addEventListener('contextmenu', e => e.preventDefault());
+    $('go').onclick = () => G.begin(false); $('cont').onclick = () => G.begin(true); const sv = load(); if (sv.run) { $('cont').hidden = false; $('cont').textContent = `${sv.run.day}日目から続ける`; } if (sv.best) $('best').textContent = `最高：${sv.best.rank}（${sv.best.day}日目 ${clock(sv.best.t)}に完成）`;
+  }
+  function init() {
+    touch = matchMedia('(hover:none) and (pointer:coarse)').matches; if (touch) document.body.classList.add('touch'); r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); r.outputEncoding = T.sRGBEncoding; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; $('stage').append(r.domElement); scene = new T.Scene(); scene.background = new T.Color(0xa8d8f0); scene.fog = new T.Fog(0xa8d8f0, 38, 95); cam = new T.PerspectiveCamera(42, 1, .3, 220); hemi = new T.HemisphereLight(0xffffff, 0xc9b48e, .95); sun = new T.DirectionalLight(0xfff0d2, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 }); sun.shadow.normalBias = .04; lamp = new T.PointLight(0xffd79a, 0, 16, 1.4); scene.add(hemi, sun, sun.target, lamp, K.world()); const pm = K.pump(); pm.position.set(8.9, 0, -6.9); scene.add(pm); hose = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: 0xffb52e, roughness: .6 })); hose.castShadow = true; hose.frustumCulled = false; scene.add(hose);
+    const q = []; for (let i = 0; i < 500; i++) { const x = (R() - .5) * 34, y = R() * 22, z = (R() - .5) * 30; q.push(x, y, z, x, y + .55, z); } rainM = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(q, 3)), new T.LineBasicMaterial({ color: 0xd4e8ff, transparent: true, opacity: .6 })); rainM.frustumCulled = false; scene.add(rainM); people(); run = newRun(); run.f = 2; newDay(); addEventListener('resize', size); size(); input(); requestAnimationFrame(frame);
+  }
+  init();
+})();
+</script>
+<script>(()=>{const u=location.origin+location.pathname;addEventListener('click',e=>{const a=e.target.closest?.('#tweet');if(a&&a.href.includes('/intent/post')&&!a.href.includes('&url='))a.href+='&url='+encodeURIComponent(u);const c=e.target.closest?.('#copy');if(c&&c.dataset.t&&!c.dataset.t.includes(u))c.dataset.t+='\n'+u},true)})()</script></body></html>
