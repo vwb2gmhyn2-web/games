@@ -778,8 +778,8 @@ function steady(st, Q, p, dt, first) {
   const spin = (list, from, to) => { qd.copy(to).multiply(q2.copy(from).invert()); for (const b of list) Q[b].premultiply(qd); };
   // 腰の横ゆれと傾き
   const p0 = Q[0].clone(), p1 = less('pel', Q[0], .3, .55).clone(); spin([0, 1, ...UPPER], p0, p1);
-  // 腰から胸まで。背中はその中間
-  const c0 = Q[2].clone(), rel = Q[0].clone().invert().multiply(Q[2]), c1 = Q[0].clone().multiply(less('che', rel, .35, .42)); Q[1].copy(Q[0]).slerp(c1, .5); spin(UPPER, c0, c1);
+  // 腰から胸まで。背中も、元の曲がり方を中心にしたまま、ゆれだけを小さくする
+  const b1 = Q[0].clone().multiply(less('spi', Q[0].clone().invert().multiply(Q[1]), .35, .42));  const c0 = Q[2].clone(), rel = Q[0].clone().invert().multiply(Q[2]), c1 = Q[0].clone().multiply(less('che', rel, .35, .42)); Q[1].copy(b1); spin(UPPER, c0, c1);
   const n0 = Q[3].clone(), nr = Q[2].clone().invert().multiply(Q[3]), n1 = Q[2].clone().multiply(less('nec', nr, .35, .35)); spin([3, 4], n0, n1);
   // 肩と上腕。球をつく腕はそのまま
   [5, 12].forEach((a, i) => { if (p.dribble === i) { delete S['up' + i]; return; } const s0 = Q[a].clone(), sr = Q[2].clone().invert().multiply(Q[a]), s1 = Q[2].clone().multiply(less('sh' + i, sr, .35, .5)); spin([a, a + 1, a + 2, a + 3], s0, s1); const u0 = Q[a + 1].clone(), ur = Q[2].clone().invert().multiply(Q[a + 1]), u1 = Q[2].clone().multiply(less('up' + i, ur, .3, .55)); spin([a + 1, a + 2, a + 3], u0, u1); });
