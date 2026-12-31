@@ -144,9 +144,9 @@ const SHOOT = .5, STYLE = { jump: {}, pull: {}, step: {}, side: {}, logo: { b: -
    h=記録の人の手（-1右 1左） up=足りない高さ slow=高く跳ぶぶん長く浮く aim=放す時のリングまでの距離 turn=空中で体が回る角度 */
 const FIN = {
   layup: { c: '124_06', a: 2.5, u: 3.05, r: 3.38, l: 3.8, e: 4.25, h: -1, aim: .8, turn: .6 }, euro: { c: '124_06', a: 2.84, u: 3.05, r: 3.38, l: 3.8, e: 4.25, h: -1, aim: .85, turn: .4 }, reverse: { c: '124_06', a: 2.5, u: 3.05, r: 3.42, l: 3.8, e: 4.25, h: -1, aim: .8, turn: 1.7 },
-  scoop: { c: '49_04', a: .83, u: 1.28, r: 1.57, l: 1.8, e: 2.08, h: -1, aim: 1, up: .12 }, roll: { c: '49_05', a: 0, u: .42, r: .68, l: .92, e: 1.34, h: 1, aim: .95, up: .25, slow: 1.2 }, put: { c: '91_51', a: 1.14, u: 1.45, r: 1.68, l: 1.95, e: 2.3, h: -1, aim: .8, up: .15, slow: 1.1 },
-  dunk: { c: '127_25', a: 0, u: .5, r: .8, l: 1.1, e: 1.5, h: -1, aim: .36, up: .56, slow: 1.35, slam: 1 }, two: { c: '131_07', a: .74, u: 1.05, r: 1.34, l: 1.66, e: 2, h: -1, aim: .36, up: .48, slow: 1.3, slam: 2 }, mill: { c: '127_26', a: .07, u: .52, r: .84, l: 1.13, e: 1.5, h: 1, aim: .36, up: .56, slow: 1.45, slam: 1 },
-  clutch: { c: '127_26', a: .07, u: .52, r: .93, l: 1.13, e: 1.5, h: 1, aim: .8, up: .22, slow: 1.25 },
+  scoop: { c: '49_04', a: .83, u: 1.28, r: 1.57, l: 1.8, e: 2.08, h: -1, aim: 1, up: .04 }, roll: { c: '49_05', a: 0, u: .42, r: .68, l: .92, e: 1.34, h: 1, aim: .95, up: .12, slow: 1.12 }, put: { c: '91_51', a: 1.14, u: 1.45, r: 1.68, l: 1.95, e: 2.3, h: -1, aim: .8, up: .15, slow: 1.1 },
+  dunk: { c: '127_25', a: 0, u: .5, r: .8, l: 1.1, e: 1.5, h: -1, aim: .36, up: .56, slow: 1.35, slam: 1 }, two: { c: '131_07', a: .74, u: 1.05, r: 1.34, l: 1.66, e: 2, h: -1, aim: .36, up: .34, slow: 1.2, slam: 2 }, mill: { c: '127_26', a: .07, u: .52, r: .84, l: 1.13, e: 1.5, h: 1, aim: .36, up: .56, slow: 1.45, slam: 1 },
+  clutch: { c: '127_26', a: .07, u: .52, r: .93, l: 1.13, e: 1.5, h: 1, aim: .8, up: .12, slow: 1.2 },
   hook: { c: '14_09', a: 20.8, u: 21.07, r: 21.32, l: 21.58, e: 21.75, h: 1 }, float: { c: '86_14', a: 42.6, u: 42.86, r: 43.08, l: 43.36, e: 43.7, h: -1 },
 };
 const RUN = 1.25; for (const k in FIN) { const F = FIN[k]; F.up = F.up || 0; F.slow = F.slow || 1; F.tu = (F.u - F.a) / RUN; F.T = F.tu + (F.r - F.u) * F.slow; F.tl = F.tu + (F.l - F.u) * F.slow; F.from = (F.aim || 0) + 3.4 * F.T; }
@@ -339,6 +339,7 @@ function walled(P) { // 正面で体を止められたか
   const { a, d } = P; if (!(gapOf(P) < .84 && frontOf(P) > .55 && d.jump < 0 && d.fall <= 0)) return false;
   if (P.t < (a.safe || 0)) return false; // 返しの1歩目は、体の横をすりぬけようとする
   if (a.power > 0) { a.power -= DT * 2.6; return false; } // 力で少し押しこむ
+  { const g = gapOf(P) || 1, ux = (d.x - a.x) / g, uq = (d.q - a.q) / g, into = Math.max(0, a.vx * ux + a.vq * uq); a.vx -= ux * into * 1.12; a.vq -= uq * into * 1.12; { const v = Math.max(0, d.vx * ux + d.vq * uq); d.vx -= ux * v * .7; d.vq -= uq * v * .7; } d.vx += ux * into * .1; d.vq += uq * into * .1; a.bang = into; } // 攻めははね返り、守りは少しだけ下がる
   say(P, 'wall'); setAct(P, 'stuck'); a.was = 'stuck'; bump(P); return true;
 }
 /* 体で止められた後の返し。その選手の技、場所、残りの回数で決める。前の2回と同じものは出にくい
@@ -459,7 +460,6 @@ function attacker(P) {
   }
   const k = Math.min(1, snap * DT);
   a.vx += (vx - a.vx) * k; a.vq += (vq - a.vq) * k;
-  if (P.t < (a.safe || 0) && d.jump < 0) { const g = gapOf(P) || 1, ux = (d.x - a.x) / g, uq = (d.q - a.q) / g, into = a.vx * ux + a.vq * uq; if (g < .74 && into > 0) { a.vx -= ux * into; a.vq -= uq * into; } } // 守りを押しのけず、横へすべる
   a.x = clamp(a.x + a.vx * DT, -6.6, 6.6); a.q = clamp(a.q + a.vq * DT, a.act === 'layup' && FIN[a.style].slam ? .3 : .7, 9.6);
 }function defender(P, input) {
   const { a, d, p } = P;
@@ -479,11 +479,11 @@ function attacker(P) {
   // 前後は自動。離されたら、少し遅れて寄っていく。相手の正面に合わせているほど速い
   d.far = front > 0 && g > 1.5 ? d.far + DT : 0;
   const line = clamp(1.3 - Math.abs(lat) * .9, .3, 1), close = d.far > .12 ? (4.3 + p.close * .5) * line : 1.5;
-  const back = front > 0 ? 4.7 : 5.2 + p.close * .3, move = clamp(dep * 7, -back, close);
+  const back = front > .5 && g < .92 ? .12 /* 触れている時は、下がらずに踏んばる */ : front > 0 ? 4.7 : 5.2 + p.close * .3, move = clamp(dep * 7, -back, close);
   if (front < 0 && !side) side = clamp(lat * 3, -2.4, 2.4); // 押している間は、操作を優先する
   let vx = tx * side + ox * move, vq = tq * side + oq * move;
   if (d.slow > 0) { vx *= .4; vq *= .4; }
-  if (a.act === 'post' && g < .95 && front > .5) { vx += hx * 1.05; vq += hq * 1.05; } // 背中で押される
+  if (a.act === 'post' && g < .95 && front > .5) { const k = .4 * Math.max(0, Math.sin(a.t * 7)); vx += hx * k; vq += hq * k; } // 背中でどん、どんと押される
   if (d.fall > 0) { vx = 0; vq = 0; }
   if (d.jump >= 0) { d.jump += DT; vx *= .3; vq *= .5;
     if (a.act === 'shoot' || a.act === 'layup') { const v = clamp((g - .74) * 6, 0, 2.4) / (g || 1); vx += (a.x - d.x) * v; vq += (a.q - d.q) * v; } // 球へ向かって跳ぶ
@@ -491,10 +491,19 @@ function attacker(P) {
   const k = Math.min(1, 20 * DT);
   d.vx += (vx - d.vx) * k; d.vq += (vq - d.vq) * k;
   d.x = clamp(d.x + d.vx * DT, -6.8, 6.8); d.q = clamp(d.q + d.vq * DT, .35, 9.4); if (d.q <= .35 && d.vq < 0) d.vq = 0;
-  // 体は重ならない
-  const n = gapOf(P);
-  if (n < .66) { const m = (.66 - n) / (n || 1); d.x += (d.x - a.x) * m; d.q += (d.q - a.q) * m;
-    if (d.q < .35) { d.q = .35; d.vq = Math.max(0, d.vq); const x0 = d.x; d.x += clamp(a.x + (d.x < a.x ? -1 : 1) * Math.sqrt(Math.max(0, .66 * .66 - (d.q - a.q) ** 2)) - d.x, -.09, .09); if ((d.x - x0) * d.vx < 0) d.vx = 0; } } // リングの裏へは押しこまれず、横へよける
+}
+/* 体の接触。正面で構えている守りは動かされない。攻めのほうが止まるか、横へ流れる。
+   s=守りが動かされる割合 */
+function contact(P) {
+  const { a, d } = P, slam = a.act === 'layup' && FIN[a.style]?.slam, R = slam ? .66 : .77, n = gapOf(P); if (n >= R) return;
+  if (slam && n > .45) { const v = Math.hypot(a.vx, a.vq) || 1, px = -a.vq / v, pq = a.vx / v, o = (d.x - a.x) * px + (d.q - a.q) * pq, k = Math.min(.07, Math.max(0, R - Math.abs(o))) * (o < 0 ? -1 : 1); d.x += px * k; d.q = Math.max(.35, d.q + pq * k); return; } // 上から行く時は、守りを押しこまず、わきを抜けて跳ぶ
+  const fr = frontOf(P), ux = n ? (d.x - a.x) / n : 0, uq = n ? (d.q - a.q) / n : -1, m = R - n;
+  const s = slam ? 1 : a.act === 'post' ? .12 : a.act === 'drive' && a.power > 0 ? .14 : d.jump >= 0 ? .4 : fr > .35 ? .06 : fr > -.2 ? .4 : .9;
+  d.x += ux * m * s; d.q += uq * m * s; a.x -= ux * m * (1 - s); a.q -= uq * m * (1 - s);
+  const into = a.vx * ux + a.vq * uq, back = -(d.vx * ux + d.vq * uq);
+  if (into > 0) { a.vx -= ux * into * (1 - s); a.vq -= uq * into * (1 - s); } if (back > 0) { d.vx += ux * back * .6; d.vq += uq * back * .6; }
+  if (fr > .35 && !slam && d.jump < 0) { const v = d.vx * ux + d.vq * uq; if (v > 0) { d.vx -= ux * v * .3; d.vq -= uq * v * .3; } } // 触れたら、すぐ踏みとどまる
+  if (d.q < .35) { d.q = .35; d.vq = Math.max(0, d.vq); const x0 = d.x; d.x += clamp(a.x + (d.x < a.x ? -1 : 1) * Math.sqrt(Math.max(0, R * R - (d.q - a.q) ** 2)) - d.x, -.09, .09); if ((d.x - x0) * d.vx < 0) d.vx = 0; } // リングの裏へは押しこまれず、横へよける
 }
 function step(P, input) {
   P.events = [];
@@ -504,7 +513,7 @@ function step(P, input) {
   const n = Math.hypot(P.a.x, P.a.q), to = clamp(Math.atan2(P.a.x, P.a.q), -1.1, 1.1) * Math.min(1, n / 3.2);
   P.view += clamp(to - P.view, -1.3 * DT, 1.3 * DT);
   defender(P, input);
-  if (P.phase === 'live') attacker(P);
+  if (P.phase === 'live') { attacker(P); contact(P); }
   if (P.phase === 'live' && P.clock <= 0 && !['shoot', 'layup', 'euro', 'back', 'turn'].includes(P.a.act)) end(P, 'clock');
   return P;
 }
@@ -792,7 +801,7 @@ function perform(m, p, dt) {
     if (p.dribble === i) { // 球をつく手は、腰より上へ持ち上げない（持ち上げると反則）
       const e0 = off(uq, a + 2, J[a + 1]).add(sh), w0 = off(fq, a + 3, J[a + 2]).add(e0), y = H.dir.clone().applyQuaternion(hq).multiplyScalar(H.mid).add(w0).y, over = y - .84; if (over > 0) { const to = w0.clone(); to.y -= over * .85; const line = sub(w0, sh).normalize(), bend = sub(e0, sh); bend.addScaledVector(line, -bend.dot(line)).normalize().multiplyScalar(Math.max(0, 1 - over * 3)).add(vec(sd * .5, -.3, -.5).multiplyScalar(Math.min(1, over * 6))); const [e2, pole] = joint(sh, to, len(a + 1, a + 2), len(a + 2, a + 3), bend), R = rest[1 - i], k = Math.min(1, over * 9); turn(B[a + 1], sh, sub(e2, sh), pole, R.up, R.pole); turn(B[a + 2], e2, sub(to, e2), pole, R.fore, R.pole); const rel = fq.clone().invert().multiply(hq); uq.slerp(B[a + 1].quaternion, k); fq.slerp(B[a + 2].quaternion, k); hq.copy(fq).multiply(rel); } }
     // 人の腕より速くは回さない
-    const A = st.armq[i]; if (A && prev && dt > 0) [uq, fq, hq].forEach((q, n) => { const ang = A[n].angleTo(q), lim = [15, 20, 22][n] * dt; if (ang > lim) q.copy(q2.copy(A[n]).slerp(q, lim / ang)); }); st.armq[i] = [uq, fq, hq];
+    const A = st.armq[i]; if (A && prev && dt > 0) { const AV = (st.armv || (st.armv = [0, 1].map(() => [vec(), vec(), vec()])))[i]; [uq, fq, hq].forEach((q, n) => { toVec(q1.copy(A[n]).multiply(q2.copy(q).invert()), wA); settle(wA, AV[n], [34, 38, 42][n], dt); AV[n].clampLength(0, [15, 20, 23][n]); q.premultiply(fromVec(wA, q1)); if (A[n].angleTo(q) > .5) q.copy(q2.copy(A[n]).slerp(q, .5 / A[n].angleTo(q))); }); } st.armq[i] = [uq, fq, hq];
     const el = off(uq, a + 2, J[a + 1]).add(sh), wr = off(fq, a + 3, J[a + 2]).add(el); set(a + 1, sh, uq); set(a + 2, el, fq); set(a + 3, wr, hq);
     st.palm[i].copy(H.n).applyQuaternion(hq); st.hold[i].copy(H.dir).applyQuaternion(hq).multiplyScalar(H.mid).add(wr).addScaledVector(st.palm[i], .02);
     const g = LEGS[i], hp = off(Q[0], g, HIP).add(mid), f = goal[i], fw = Z.clone().applyQuaternion(Q[g + 2]), tip = Math.max(0, -fw.y) * .17; // かかとが上がった分
@@ -990,6 +999,7 @@ function drawView(P, dt, real) {
   if (act === 'jab') { go.tag = 'drive'; go.low = .06; }
   if (act === 'fake' || act === 'hesi' || act === 'stuck') go.low = .05;
   if (act === 'stuck' || act === 'hesi' || act === 'snatch') go.tag = 'retreat';
+  if (act === 'stuck') go.tilt = -.26 * Math.exp(-a.t * 6) * Math.min(1, (a.bang || 0) / 3); // ぶつかって、少しのけぞる
   if (act === 'snatch') { go.low = .09; go.tilt = -.1; }
   if (act === 'halt') { go.low = .11; go.tilt = -.08; }
   if (act === 'swap') { mode = 'cross'; go.low = .1; }
@@ -1048,10 +1058,14 @@ function drawView(P, dt, real) {
   ball.rotation.x += dt * (fly ? -9 : mode === 'bounce' || mode === 'cross' ? 6 : 0); ball.rotation.z += dt * (B ? .8 : 0);
   // 自分
   const near = Math.hypot(a.x - d.x, a.q - d.q), dv = Math.hypot(d.vx, d.vq), face = Math.atan2(a.x - d.x, az - dz), beaten = !done && frontOf(P) < 0 && dv > 2.2; me.after = done && d.jump < 0 ? (me.after || 0) + dt : 0;
-  const away = Math.max(0, 1.7 - near) * .5 * (d.jump < 0 && near > .1 ? 1 : 0); { const o = me.away = me.away || [0, 0], e = 1 - Math.exp(-dt * 8); o[0] += ((d.x - a.x) / (near || 1) * away - o[0]) * e; o[1] += ((dz - az) / (near || 1) * away - o[1]) * e; } // 顔がぶつからないよう、見た目だけ少し離す
+  { const p = foe.bones[4].getWorldPosition(new THREE.Vector3()), q = me.bones[4].getWorldPosition(new THREE.Vector3()), g = Math.abs(p.y - q.y) < .32 ? Math.hypot(p.x - q.x, p.z - q.z) : 1; me.hd = Math.max(0, Math.min(.35, (me.hd || 0) + Math.max(-.5, (.44 - g) * 16) * dt)); } // 顔どうしがくっつきそうなら、そのぶん離れる
+  const bx = done ? foe.x : a.x, bz = done ? foe.z : az, sep = Math.hypot(d.x - bx, dz - bz), away = Math.max(0, (act === 'post' ? .86 : act === 'stuck' ? 1.06 : 1.12) + me.hd - sep) * (d.jump < 0 ? 1 : 0); { const o = me.away = me.away || [0, 0], e = 1 - Math.exp(-dt * (act === 'layup' ? 14 : 9)); o[0] += ((d.x - bx) / (sep || 1) * away - o[0]) * e; o[1] += ((dz - bz) / (sep || 1) * away - o[1]) * e; } // 体が重ならないよう、触れるところまで離す
   const my = { x: d.x + me.away[0], z: dz + me.away[1], vx: done ? 0 : d.vx, vz: done ? 0 : -d.vq, yaw: beaten ? Math.atan2(d.vx, -d.vq) : face, tag: beaten ? 'run' : 'guard', arm: [null, null], look: t4.set(a.x, 1.3, az) };
   if (act === 'shoot' || act === 'layup' || act === 'euro' || done) t4.copy(ball.position);
-  if (['shoot', 'pump', 'layup'].includes(act) && near < 2.3 && !(done && (me.after > .25 || P.result.type === 'block'))) my.arm[1] = { to: [-.2, 2.06, .42], palm: [0, .1, 1], dir: [.05, 1, .15], quick: 17 };
+  if (['shoot', 'pump', 'layup'].includes(act) && near < 2.3 && !(done && (me.after > .25 || P.result.type === 'block'))) { // 手を上げてじゃまをする。体を起こし、反対の手は横で釣り合いを取る
+    my.low = -.15; my.tilt = -.2; my.arm = [{ rel: 1, soft: 9, to: [.44, -.12, .32], palm: [-.4, -.5, .6], dir: [.25, .4, 1] }, { rel: 1, soft: 12, to: [-.2, .54, .34], palm: [0, -.1, 1], dir: [.04, 1, .28] }]; }
+  // 触れている時は、前腕を相手に当てて受ける
+  else if (!done && near < 1.12 && frontOf(P) > .35 && ['drive', 'post', 'stuck', 'take', 'tell', 'snatch'].includes(act)) { const post = act === 'post', i = a.hand > 0 ? 0 : 1, s = i ? -1 : 1; my.arm[i] = { rel: 1, soft: 11, to: [s * .06, post ? -.2 : -.14, post ? .36 : .42], palm: [0, -.25, 1], dir: [-s, .45, .25] }; my.tilt = post ? .1 : -.16; my.low = post ? .04 : -.02; if (act === 'stuck') my.tilt = -.16 * Math.exp(-a.t * 7) * Math.min(1, (a.bang || 0) / 3); }
   if (d.jump >= 0) { my.fix = [LAY, 3 + d.jump * 1.32, false]; my.snap = 15; my.arm = [null, { to: [-.16, 2.95, .45], palm: [0, .1, 1], dir: [.03, 1, .2], quick: 14 }]; }
   // 跳んだ手は球へ向かう。当たったら、そのまま振りぬく
   const swat = done && fly && P.result.type === 'block' ? fly.t : -1;
