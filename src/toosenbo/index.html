@@ -205,7 +205,7 @@ function foeOf(n, order) {
 function newPlay(run, rnd = Math.random) {
   const f = foeOf(run.wins, run.order), p = run.perk, x = (rnd() - .5) * 5, q = Math.sqrt(64 - x * x) + rnd() * .6, n = Math.hypot(x, q), view = clamp(Math.atan2(x, q), -1.1, 1.1);
   return {
-    f, p, rnd, bumps: run.bumps = run.bumps || [], t: 0, view, clock: CLOCK, phase: 'live', result: null, events: [],
+    f, p, rnd, bumps: run.bumps = run.bumps || [], poses: run.poses = run.poses || [], hit: { n: 0, t: -9, into: 0, a: 0, d: 0 }, t: 0, view, clock: CLOCK, phase: 'live', result: null, events: [],
     // ball: held=まだ一度もついていない / live=ドリブル中 / dead=両手で持った。dead からドリブルには戻れない
     a: { x, q, vx: 0, vq: 0, act: 'size', t: 0, wait: .7 + rnd() * .6, dir: 1, hand: rnd() < .7 ? -1 : 1, open: false, left: 0, log: [], ball: (f.moves.includes('pump') || f.moves.includes('jab')) && rnd() < .5 ? 'held' : 'live' },
     d: { x: x * (1 - 1.5 / n), q: q * (1 - 1.5 / n), vx: 0, vq: 0, jump: -1, slow: 0, fall: 0, far: 0 },
@@ -339,7 +339,7 @@ function walled(P) { // 正面で体を止められたか
   const { a, d } = P; if (!(gapOf(P) < .84 && frontOf(P) > .55 && d.jump < 0 && d.fall <= 0)) return false;
   if (P.t < (a.safe || 0)) return false; // 返しの1歩目は、体の横をすりぬけようとする
   if (a.power > 0) { a.power -= DT * 2.6; return false; } // 力で少し押しこむ
-  { const g = gapOf(P) || 1, ux = (d.x - a.x) / g, uq = (d.q - a.q) / g, into = Math.max(0, a.vx * ux + a.vq * uq); a.vx -= ux * into * 1.12; a.vq -= uq * into * 1.12; { const v = Math.max(0, d.vx * ux + d.vq * uq); d.vx -= ux * v * .7; d.vq -= uq * v * .7; } d.vx += ux * into * .1; d.vq += uq * into * .1; a.bang = into; } // 攻めははね返り、守りは少しだけ下がる
+  { const g = gapOf(P) || 1, ux = (d.x - a.x) / g, uq = (d.q - a.q) / g, into = Math.max(0, a.vx * ux + a.vq * uq); bang(P, into, ux, uq, true); a.vx -= ux * into * 1.12; a.vq -= uq * into * 1.12; { const v = Math.max(0, d.vx * ux + d.vq * uq); d.vx -= ux * v * .7; d.vq -= uq * v * .7; } d.vx += ux * into * .1; d.vq += uq * into * .1; a.bang = into; } // 攻めははね返り、守りは少しだけ下がる
   say(P, 'wall'); setAct(P, 'stuck'); a.was = 'stuck'; bump(P); return true;
 }
 /* 体で止められた後の返し。その選手の技、場所、残りの回数で決める。前の2回と同じものは出にくい
@@ -356,8 +356,8 @@ function bump(P) {
   add('back', go ? .4 : 1.4); add('swing', go ? .8 : 1.5); // まっすぐ下がる / 横へまわりこむ
   let k = rnd() * list.reduce((s, x) => s + x[1], 0), m = 'back'; for (const [x, w] of list) if ((k -= w) <= 0) { m = x; break; }
   P.bumps.push(m); if (P.bumps.length > 6) P.bumps.shift(); const B = BUMPS[m] || [0, .08, 0, .08], side = Math.abs(a.x) > 4.2 ? -Math.sign(a.x) * a.dir : rnd() < .5 ? 1 : -1;
-  a.next = m; a.hold = B[1] * (.7 + rnd() * .7); a.back = 1.3 + rnd() * 1.1; a.lat = (rnd() - .5) * 1.2; a.len = B[2] + rnd() * (B[3] - B[2]);
-  if (m === 'back') { a.hold = .1 + rnd() * .22; a.len = .3 + rnd() * .7; a.lat *= .6; } if (m === 'swing') { a.hold = .06 + rnd() * .1; a.len = .4 + rnd() * .5; a.back = .5 + rnd() * .7; a.lat = side * (1.5 + rnd() * .6); }
+  a.next = m; a.hold = B[1] * (.7 + rnd() * .7) + a.stay; a.back = 1.3 + rnd() * 1.1; a.lat = (rnd() - .5) * 1.2; a.len = B[2] + rnd() * (B[3] - B[2]);
+  if (m === 'back') { a.hold = .1 + rnd() * .22 + a.stay; a.len = .3 + rnd() * .7; a.lat *= .6; } if (m === 'swing') { a.hold = .06 + rnd() * .1; a.len = .4 + rnd() * .5; a.back = .5 + rnd() * .7; a.lat = side * (1.5 + rnd() * .6); }
 }
 function attacker(P) {
   const { a, d, f, rnd } = P, s = f.sp, [hx, hq, n] = toHoop(a), T = timeOf(a);
@@ -393,7 +393,7 @@ function attacker(P) {
       break;
     }
     case 'stuck': { // 体で止められた。いったん足が止まり、選んだ返しに入る
-      snap = a.t < a.hold ? 16 : 7; if (a.t >= a.hold) move(-a.back, a.lat);
+      snap = a.t < a.hold ? 16 : 7; if (a.t >= a.hold) move(-a.back, a.lat); else { const k = Math.max(0, 1 - a.t / .3), D = a.dir; a.dir = 1; move(a.skid[0] * k, a.skid[1] * k); a.dir = D; }
       if (a.t < a.hold + a.len) break;
       const m = a.next; a.safe = P.t + (m === 'spin' || m === 'half' ? .75 : .3);
       if (m !== 'back' && m !== 'swing') { if (MOVES[m].kind === 'rim') { a.left = 0; a.log.push(m); say(P, 'move', { move: m }); rim(P, m); } else startMove(P, m); break; }
@@ -492,6 +492,14 @@ function attacker(P) {
   d.vx += (vx - d.vx) * k; d.vq += (vq - d.vq) * k;
   d.x = clamp(d.x + d.vx * DT, -6.8, 6.8); d.q = clamp(d.q + d.vq * DT, .35, 9.4); if (d.q <= .35 && d.vq < 0) d.vq = 0;
 }
+/* ぶつかった記録。画面はこれを見て、体をゆらし、受け方を変える。
+   a=攻めの受け方 0肩から 1はね返る 2横へ流れる 3体で球を隠す 4低くもぐる
+   d=守りの受け方 0前腕 1両手を上げて胸で 2両手を当てる 3腕を広げて受ける 4球へ手を出す 5よろける */
+function bang(P, into, ux, uq, wall) {
+  const { a, d, rnd } = P, sp = Math.hypot(a.vx, a.vq) || 1, side = Math.sign((a.vx * uq - a.vq * ux)) || 1, off = Math.min(1, Math.abs(a.vx * uq - a.vq * ux) / sp), pick = (key, W) => { const old = P.poses.filter(x => x[0] === key).slice(-2), w = W.map((v, i) => v * (old.includes(key + i) ? .1 : 1)); let k = rnd() * w.reduce((s, x) => s + x, 0), m = 0; for (let i = 0; i < w.length; i++) if ((k -= w[i]) <= 0) { m = i; break; } P.poses.push(key + m); if (P.poses.length > 8) P.poses.shift(); return m; }, hard = into > 3.6;
+  P.hit = { n: P.hit.n + 1, t: P.t, into, ux, uq, side, a: pick('a', [1, hard ? 1.4 : .5, .5 + off * 1.6, a.act === 'drive' ? .7 : 1, a.was === 'power' ? 2 : .7]), d: pick('d', [1, a.act === 'layup' ? 2 : .7, 1, .9, .7, hard ? 1.3 : 0]) };
+  if (wall) { const m = P.hit.a; a.skid = [[.25, 0], [-1.5, 0], [-.2, 1.9 * side], [0, .5 * side], [.5, .3 * side]][m]; a.stay = [.05, 0, .1, .1, .08][m] * (.6 + rnd() * .8); }
+}
 /* 体の接触。正面で構えている守りは動かされない。攻めのほうが止まるか、横へ流れる。
    s=守りが動かされる割合 */
 function contact(P) {
@@ -501,6 +509,7 @@ function contact(P) {
   const s = slam ? 1 : a.act === 'post' ? .12 : a.act === 'drive' && a.power > 0 ? .14 : d.jump >= 0 ? .4 : fr > .35 ? .06 : fr > -.2 ? .4 : .9;
   d.x += ux * m * s; d.q += uq * m * s; a.x -= ux * m * (1 - s); a.q -= uq * m * (1 - s);
   const into = a.vx * ux + a.vq * uq, back = -(d.vx * ux + d.vq * uq);
+  if (into > (a.act === 'post' ? .7 : 1.1) && P.t - P.hit.t > (a.act === 'post' ? .5 : .32)) bang(P, into, ux, uq);
   if (into > 0) { a.vx -= ux * into * (1 - s); a.vq -= uq * into * (1 - s); } if (back > 0) { d.vx += ux * back * .6; d.vq += uq * back * .6; }
   if (fr > .35 && !slam && d.jump < 0) { const v = d.vx * ux + d.vq * uq; if (v > 0) { d.vx -= ux * v * .3; d.vq -= uq * v * .3; } } // 触れたら、すぐ踏みとどまる
   if (d.q < .35) { d.q = .35; d.vq = Math.max(0, d.vq); const x0 = d.x; d.x += clamp(a.x + (d.x < a.x ? -1 : 1) * Math.sqrt(Math.max(0, R * R - (d.q - a.q) ** 2)) - d.x, -.09, .09); if ((d.x - x0) * d.vx < 0) d.vx = 0; } // リングの裏へは押しこまれず、横へよける
@@ -729,6 +738,8 @@ function palms(m) {
   });
 }
 /* p: x,z,yaw,vx,vz,tag / mir(裏返しを固定) / fix:[記録,秒,裏返し] / lift(追加の高さ) / low(腰を落とす) / ax,az(これから向かう速さ) / look(見る点) / arm:[左,右]={to,palm,dir,quick, rel(両肩のまん中から測る), soft(今の手の場所から、ばねのように動かす強さ), world,wk(会場の点へ寄せる割合)} */
+// ぶつかった勢い。(wx,wz)=押された向き（会場）、pw=強さ、tw=ひねり
+function jolt(m, wx, wz, pw, tw) { const st = m.act; if (!st) return; const io = st.io || (st.io = { x: vec(), v: vec(), y: 0, w: 0 }), s = Math.sin(m.yaw), c = Math.cos(m.yaw), lx = wx * c - wz * s, lz = wx * s + wz * c; io.v.x += lz * pw; io.v.z -= lx * pw; io.v.y += tw * pw; io.v.clampLength(0, 6); io.w += Math.min(.7, pw * .16); }
 const wA = vec(), wB = vec(), nextPose = newPose();
 function perform(m, p, dt) {
   const V3 = n => Array.from({ length: n }, () => vec()), st = m.act || (m.act = { pose: newPose(), show: null, off: V3(19), vel: V3(19), spin: V3(19), offH: vec(), velH: vec(), spH: vec(), clip: null, t: 0, mir: false, age: 9, lv: [0, 0], foot: [0, 1].map(() => ({ o: vec(), v: vec() })), aw: [0, 0], at: V3(2), pl: [null, null], hq: ONE.clone(), low: 0, armq: [], core: [null, null], wrist: V3(2), hold: V3(2), palm: V3(2) }), B = m.bones, { J, len, rest } = m.rig, hands = palms(m);
@@ -742,12 +753,12 @@ function perform(m, p, dt) {
   const speed = Math.hypot(...v), prev = st.show; let cut = false; st.age += dt;
   if (p.fix) { const [cl, sec, mir] = p.fix, t = cl.at + (sec - cl.start) * REC.fps; cut = st.clip !== cl || st.mir !== !!mir || Math.abs(st.t - t) > 8; st.clip = cl; st.mir = !!mir; st.t = t; st.fixed = true; if (cut) st.age = 0; }
   else {
-    let miss = 0; if (st.clip && !st.fixed) { const i = Math.min(st.clip.at + st.clip.len - 1, Math.round(st.t)), ox = REC.v[i * 3] / 3000 * (st.mir ? -1 : 1), oz = REC.v[i * 3 + 2] / 3000, own = Math.hypot(ox, oz), rate = Math.max(.8, Math.min(1.5, own > .6 && speed > .6 ? speed / own : 1)); st.rate = (st.rate || 1) + (rate - (st.rate || 1)) * (1 - Math.exp(-dt * 10)); st.t += dt * REC.fps * st.rate; miss = Math.hypot(ox * rate - v[0], oz * rate - v[1]); }
+    let miss = 0; if (st.clip && !st.fixed) { const i = Math.min(st.clip.at + st.clip.len - 1, Math.round(st.t)), ox = REC.v[i * 3] / 3000 * (st.mir ? -1 : 1), oz = REC.v[i * 3 + 2] / 3000, own = Math.hypot(ox, oz), far = own > .6 && speed > .6 ? speed / own : 1, rate = Math.max(.85, Math.min(1.16, Math.pow(far, 0.35))), wide = Math.max(.8, Math.min(1.5, far / rate)); /* 速い時は、足を速く回すより歩幅を伸ばす */ st.wide = (st.wide || 1) + (wide - (st.wide || 1)) * (1 - Math.exp(-dt * 9)); st.rate = (st.rate || 1) + (rate - (st.rate || 1)) * (1 - Math.exp(-dt * 10)); st.t += dt * REC.fps * st.rate; miss = Math.hypot(ox * rate * wide - v[0], oz * rate * wide - v[1]); }
     const over = !st.clip || st.fixed || st.clip.tag !== p.tag || (p.mir !== undefined && st.mir !== p.mir) || st.t > st.clip.at + st.clip.len - 2;
     // 合っているあいだは、同じ記録をそのまま流す
-    if (over || (st.age > .32 && miss > .9 + speed * .16) || (st.age > .2 && miss > 2.2 + speed * .1)) {
+    if (over || (st.age > .32 && miss > .9 + speed * .16 && (p.tag !== 'drive' || miss > 3 + speed * .16)) || (st.age > .2 && miss > 2.2 + speed * .1)) {
       const P = prev || st.pose, fv = st.foot.map(f => f.lv || [0, 0]); [0, 1].forEach(i => { want[i * 4] = P.foot[i].x * 1.6; want[i * 4 + 1] = P.foot[i].z * 1.6; want[i * 4 + 2] = fv[i][0] * .16; want[i * 4 + 3] = fv[i][1] * .16; });
-      const cap = { guard: 2.9, handle: 1.9, retreat: 1.5, drive: 4.3, run: 4.6, stand: 1 }[p.tag], cl = Math.min(1, cap / (speed || 1)), ul = Math.min(1, cap / (Math.hypot(...u) || 1)); want[8] = v[0] * cl * .5; want[9] = v[1] * cl * .5; want[10] = u[0] * ul * .55; want[11] = u[1] * ul * .55; want[12] = { guard: .72, handle: .88, retreat: .88, drive: .8, run: .88, stand: .97 }[p.tag] * 3.2;
+      const cap = { guard: 2.9, handle: 1.9, retreat: 1.5, drive: 5.2, run: 5.2, stand: 1 }[p.tag], cl = Math.min(1, cap / (speed || 1)), ul = Math.min(1, cap / (Math.hypot(...u) || 1)); want[8] = v[0] * cl * .5; want[9] = v[1] * cl * .5; want[10] = u[0] * ul * .55; want[11] = u[1] * ul * .55; want[12] = { guard: .72, handle: .88, retreat: .88, drive: .8, run: .88, stand: .97 }[p.tag] * 3.2;
       const [cost, hit] = search(p.tag, st, p.mir); let now = 1e9; if (!over) { now = 0; const o = (Math.min(REC.n - 1, Math.round(st.t)) + (st.mir ? REC.n : 0)) * REC.D; for (let d = 0; d < REC.D; d++) { const x = REC.feat[o + d] - want[d]; now += x * x; } }
       if (hit && (over || cost < now * .6)) { cut = !(st.clip === hit[0] && st.mir === hit[2] && Math.abs(st.t - hit[1]) < 4); if (cut) { [st.clip, st.t, st.mir] = hit; st.age = 0; } } else st.age = .1;
     }
@@ -762,12 +773,18 @@ function perform(m, p, dt) {
   if (dt > 0) { for (let b = 0; b < 19; b++) { settle(st.off[b], st.vel[b], K, dt); P.q[b].premultiply(fromVec(st.off[b], q1)); } settle(st.offH, st.velH, K, dt); } P.h.add(st.offH);
   // 上半身を傾ける（前が正）
   st.tilt = (st.tilt || 0) + ((p.tilt || 0) - (st.tilt || 0)) * (1 - Math.exp(-dt * 9)); if (Math.abs(st.tilt) > .004) [1, 2, 3, 5, 6, 7, 8, 12, 13, 14, 15].forEach(b => P.q[b].premultiply(q1.setFromAxisAngle(X, st.tilt * (b === 1 ? .6 : 1))));
+  { // ひねり・横の傾きと、ぶつかった後のゆれ（ばね）
+    const e = 1 - Math.exp(-dt * 10); st.twist = (st.twist || 0) + ((p.twist || 0) - (st.twist || 0)) * e; st.roll = (st.roll || 0) + ((p.roll || 0) - (st.roll || 0)) * e; const io = st.io; if (io && dt > 0) for (let n = 0; n < 2; n++) { const h = dt / 2; io.v.addScaledVector(io.x, -150 * h).multiplyScalar(Math.exp(-11 * h)); io.x.addScaledVector(io.v, h); io.w += (-160 * io.y - 14 * io.w) * h; io.y += io.w * h; }
+    const a = io ? io.x.x : 0, b = st.twist + (io ? io.x.y : 0), g = st.roll + (io ? io.x.z : 0); if (Math.abs(a) + Math.abs(b) + Math.abs(g) > .004) { const E = k => q1.setFromEuler(new THREE.Euler(a * k, b * k, g * k, 'YXZ')); P.q[0].premultiply(E(.2)); P.q[1].premultiply(E(.55)); [2, 5, 6, 7, 8, 12, 13, 14, 15].forEach(n => P.q[n].premultiply(E(1))); P.q[3].premultiply(E(.6)); }
+  }
+  // 歩幅。進む向きにだけ伸ばす
+  if (p.fix || speed < .8) st.wide = 1 + ((st.wide || 1) - 1) * Math.exp(-dt * 9); if (Math.abs((st.wide || 1) - 1) > .01 && speed > .3) { const ux = v[0] / speed, uz = v[1] / speed; for (const f of P.foot) { const k = (f.x * ux + f.z * uz) * (st.wide - 1); f.x += ux * k; f.z += uz * k; } }
   // 足。着いているあいだは動かさない。ずれたら、すべらせずに踏み直す
   const goal = P.foot.map((f, i) => {
-    const F = st.foot[i], wx = p.x + f.x * c + f.z * s, wz = p.z - f.x * s + f.z * c, lift = p.lift || 0, on = P.on[i] && lift < .02; if (!prev) { F.x = wx; F.z = wz; F.y = f.y; F.on = false; F.k = 1; }
+    const F = st.foot[i], wx = p.x + f.x * c + f.z * s, wz = p.z - f.x * s + f.z * c, lift = p.lift || 0, on0 = P.on[i] && lift < .02; if (!on0) F.skip = false; const on = on0 && !F.skip; if (!prev) { F.x = wx; F.z = wz; F.y = f.y; F.on = false; F.k = 1; }
     // 踏み替え。上げる、運ぶ、下ろす、の順。床に着いたまま横へは動かさない
     const free = () => { const down = F.y < .03 + lift; F.on = false; F.from = down && (on || cut) ? [F.x, F.z] : null; F.gap = [F.x - wx, F.z - wz]; F.k = 0; F.far = Math.hypot(F.x - wx, F.z - wz); F.T = .15 + Math.min(.1, F.far * .2); };
-    if (cut && prev && !F.on) free(); if (F.on && (!on || Math.hypot(wx - F.lx, wz - F.lz) > .3)) free();
+    if (cut && prev && !F.on) free(); const over = (() => { if (!F.on || lift > .02) return false; const [ax, az] = loc(F.lx - p.x, F.lz - p.z), L = LEGS[0], full = len(L, L + 1) + len(L + 1, L + 2), y = P.h.y - st.low - (st.sink || 0) - J[L + 2].y - .02; return Math.hypot(ax - P.h.x - SIDE[i] * .11, az - P.h.z) > Math.sqrt(Math.max(.04, full * full * .98 - y * y)) + .07; })(); if (over && speed > 2) F.skip = true; if (F.on && (!on || over || Math.hypot(wx - F.lx, wz - F.lz) > 0.6)) free();
     if (p.step) { // ステップバック。前の足で床を押し、後ろの足から着く
       const S = p.step, lead = S.lead === i, a0 = lead ? .17 : .02, a1 = lead ? .47 : .35, k = Math.max(0, Math.min(1, (S.t - a0) / (a1 - a0))), u = Math.max(0, Math.min(1, (k - .16) / .68)), e = u * u * (3 - 2 * u); if (!F.s) { F.s = [F.x, F.z]; F.e = null; }
       const [ex, ez] = F.e || [S.x + f.x * c + f.z * s, S.z - f.x * s + f.z * c]; if (u >= 1) F.e = [ex, ez]; F.x = F.s[0] + (ex - F.s[0]) * e; F.z = F.s[1] + (ez - F.s[1]) * e; F.on = k <= 0 || k >= 1; F.lx = F.x; F.lz = F.z; F.k = 1; F.y = Math.sin(k * Math.PI) * (lead ? .13 : .1); const [lx, lz] = loc(F.x - p.x, F.z - p.z); return vec(lx, F.y, lz);
@@ -777,13 +794,13 @@ function perform(m, p, dt) {
     else if (F.k < 1) { F.k = Math.min(1, F.k + dt / F.T); const u = Math.max(0, Math.min(1, (F.k - .2) / .62)), e = u * u * (3 - 2 * u); if (F.from) { F.x = F.from[0] + (wx - F.from[0]) * e; F.z = F.from[1] + (wz - F.from[1]) * e; } else { const h = 1 - F.k * F.k * (3 - 2 * F.k); F.x = wx + F.gap[0] * h; F.z = wz + F.gap[1] * h; } // 浮いている足は、振りを止めずに少しずつ合わせる
       y = Math.max(f.y, Math.min(.11, .035 + F.far * .22) * Math.sin(Math.PI * F.k)); if (!on) y = Math.max(y, Math.min(.06, vw * .045)); else if (u >= 1) F.k = 1; }
     else { F.x = wx; F.z = wz; if (!on) y = Math.max(f.y, Math.min(.06, vw * .045)); }
-    if (on && !F.on && F.k >= 1) { F.on = true; F.lx = F.x; F.lz = F.z; }
+    if (on && !F.on && F.k >= (speed > 2.5 && !cut ? .5 : 1)) { F.on = true; F.k = 1; F.lx = F.x; F.lz = F.z; }
     F.y += (Math.max(0, y) + lift - F.y) * (1 - Math.exp(-dt * 45)); const [lx, lz] = loc(F.x - p.x, F.z - p.z); return vec(lx, F.y, lz);
   });
   if (dt > 0 && prev) goal.forEach((q, i) => { st.foot[i].lv = [(q.x - prev.foot[i].x) / dt, (q.z - prev.foot[i].z) / dt].map(x => Math.max(-5, Math.min(5, x))); });
-  st.low += ((p.low || 0) - st.low) * (1 - Math.exp(-dt * 6)); const mid = P.h.clone(); mid.y += (p.lift || 0) - st.low;
+  st.low += ((p.low || 0) - st.low) * (1 - Math.exp(-dt * 6)); const mid = P.h.clone(); mid.y += (p.lift || 0) - st.low - (st.io && !p.lift ? Math.max(-.02, Math.min(.09, st.io.y)) : 0);
   const HIP = m.rig.hip, set = (i, at, q) => { B[i].position.copy(at); B[i].quaternion.copy(q); }, off = (q, i, from) => J[i].clone().sub(from).applyQuaternion(q), full = len(LEGS[0], LEGS[0] + 1) + len(LEGS[0] + 1, LEGS[0] + 2);
-  let sink = 0; goal.forEach((q, i) => { if (!st.foot[i].on) return; const hx = mid.x + SIDE[i] * .11, d = Math.hypot(q.x - hx, q.z - mid.z); sink = Math.max(sink, mid.y - (J[LEGS[0] + 2].y + q.y + Math.sqrt(Math.max(.16, full * full * .985 - d * d)) + .02)); }); st.sink = (st.sink || 0) + (sink - (st.sink || 0)) * (1 - Math.exp(-dt * 20)); mid.y -= st.sink;
+  let sink = 0; goal.forEach((q, i) => { if (!st.foot[i].on) return; const hx = mid.x + SIDE[i] * .11, d = Math.hypot(q.x - hx, q.z - mid.z); sink = Math.max(sink, mid.y - (J[LEGS[0] + 2].y + q.y + Math.sqrt(Math.max(.16, full * full * .985 - d * d)) + .02)); }); st.sink = (st.sink || 0) + (sink - (st.sink || 0)) * (1 - Math.exp(-dt * 30)); mid.y -= st.sink;
   const Q = P.q, pel = off(Q[0], 0, HIP).add(mid), spi = off(Q[0], 1, HIP).add(mid), che = off(Q[1], 2, J[1]).add(spi), nec = off(Q[2], 3, J[2]).add(che), hea = off(Q[3], 4, J[3]).add(nec);
   set(0, pel, Q[0]); set(1, spi, Q[1]); set(2, che, Q[2]); set(3, nec, Q[3]);
   if (p.look) { const [lx, lz] = loc(p.look.x - p.x, p.look.z - p.z), d = vec(lx, p.look.y, lz).sub(hea), yaw = Math.max(-.95, Math.min(.95, Math.atan2(d.x, d.z))), pit = Math.max(-.55, Math.min(.35, -Math.atan2(d.y, Math.hypot(d.x, d.z)))); q1.setFromEuler(new THREE.Euler(pit, yaw, 0, 'YXZ')); st.hq.slerp(q1, 1 - Math.exp(-dt * 6)); set(4, hea, q2.copy(Q[4]).slerp(st.hq, .6)); B[3].quaternion.slerp(st.hq, .2); } else set(4, hea, Q[4]);
@@ -999,7 +1016,18 @@ function drawView(P, dt, real) {
   if (act === 'jab') { go.tag = 'drive'; go.low = .06; }
   if (act === 'fake' || act === 'hesi' || act === 'stuck') go.low = .05;
   if (act === 'stuck' || act === 'hesi' || act === 'snatch') go.tag = 'retreat';
-  if (act === 'stuck') go.tilt = -.26 * Math.exp(-a.t * 6) * Math.min(1, (a.bang || 0) / 3); // ぶつかって、少しのけぞる
+  // ぶつかった瞬間。強さと向きで体がゆれ、受け方を変える
+  const H = P.hit, since = H ? P.t - H.t : 9, felt = since < .75 && since >= 0 ? Math.min(1, since / .07) * (1 - Math.max(0, Math.min(1, (since - .3) / .45))) * Math.min(1, .45 + H.into / 6) : 0;
+  if (H && foe.hitP !== P) { foe.hitP = P; foe.hitN = 0; me.rec = [0, 0]; }
+  if (H && H.n !== foe.hitN) { foe.hitN = H.n; const pw = Math.min(5, .8 + H.into * .75), tw = H.side * (.35 + Math.random() * .5); jolt(foe, -H.ux, H.uq, pw, tw); jolt(me, H.ux, -H.uq, pw * (H.d === 5 ? 1.25 : H.d === 3 ? .6 : .85), -tw * .8); const r = Math.min(.13, H.into * (H.d === 5 ? .03 : .015)); me.rec = [H.ux * r, -H.uq * r]; }
+  if (felt > 0 && !done && ['stuck', 'drive', 'tell', 'post', 'size', 'snatch', 'hesi', 'fake', 'swap', 'jab'].includes(act)) {
+    const i = h > 0 ? 1 : 0, sg = i ? -1 : 1, off = (to, palm, dir) => { if (!go.arm[i]) go.arm[i] = { rel: 1, soft: 13, to, palm, dir }; };
+    if (H.a === 0) { go.twist = -sg * .55 * felt; go.tilt = .14 * felt; go.low = .08 * felt; off([sg * .24, -.1, .36], [0, -.2, 1], [-sg, .5, .3]); }
+    if (H.a === 1) { go.tilt = -.24 * felt; go.roll = H.side * .08 * felt; off([sg * .5, -.06, .22], [0, -.8, .5], [sg * .5, .3, 1]); }
+    if (H.a === 2) { go.low = .11 * felt; go.roll = -H.side * .2 * felt; go.twist = H.side * .2 * felt; }
+    if (H.a === 3) { go.yaw += -sg * .85 * felt; go.twist = -sg * .2 * felt; go.tilt = .1 * felt; go.low = .06 * felt; off([sg * .5, -.12, .12], [sg * .8, -.2, .3], [sg * .5, .5, .6]); }
+    if (H.a === 4) { go.tilt = .24 * felt; go.low = .13 * felt; go.twist = -sg * .25 * felt; }
+  }
   if (act === 'snatch') { go.low = .09; go.tilt = -.1; }
   if (act === 'halt') { go.low = .11; go.tilt = -.08; }
   if (act === 'swap') { mode = 'cross'; go.low = .1; }
@@ -1064,8 +1092,18 @@ function drawView(P, dt, real) {
   if (act === 'shoot' || act === 'layup' || act === 'euro' || done) t4.copy(ball.position);
   if (['shoot', 'pump', 'layup'].includes(act) && near < 2.3 && !(done && (me.after > .25 || P.result.type === 'block'))) { // 手を上げてじゃまをする。体を起こし、反対の手は横で釣り合いを取る
     my.low = -.15; my.tilt = -.2; my.arm = [{ rel: 1, soft: 9, to: [.44, -.12, .32], palm: [-.4, -.5, .6], dir: [.25, .4, 1] }, { rel: 1, soft: 12, to: [-.2, .54, .34], palm: [0, -.1, 1], dir: [.04, 1, .28] }]; }
-  // 触れている時は、前腕を相手に当てて受ける
-  else if (!done && near < 1.12 && frontOf(P) > .35 && ['drive', 'post', 'stuck', 'take', 'tell', 'snatch'].includes(act)) { const post = act === 'post', i = a.hand > 0 ? 0 : 1, s = i ? -1 : 1; my.arm[i] = { rel: 1, soft: 11, to: [s * .06, post ? -.2 : -.14, post ? .36 : .42], palm: [0, -.25, 1], dir: [-s, .45, .25] }; my.tilt = post ? .1 : -.16; my.low = post ? .04 : -.02; if (act === 'stuck') my.tilt = -.16 * Math.exp(-a.t * 7) * Math.min(1, (a.bang || 0) / 3); }
+  // 触れている時の受け方。ぶつかり方で変わる
+  else if (!done && near < (since < .6 ? 1.7 : 1.12) && frontOf(P) > .2 && ['drive', 'post', 'stuck', 'take', 'tell', 'snatch', 'jab', 'fake', 'swap'].includes(act)) {
+    const post = act === 'post', i = a.hand > 0 ? 0 : 1, s = i ? -1 : 1, w = H?.d || 0, both = (to, palm, dir, soft = 11) => { my.arm = [1, -1].map(g => ({ rel: 1, soft, to: [g * to[0], to[1], to[2]], palm: [g * palm[0], palm[1], palm[2]], dir: [g * dir[0], dir[1], dir[2]] })); };
+    my.tilt = post ? .1 : -.14; my.low = post ? .04 : -.02;
+    if (w === 0) { my.arm[i] = { rel: 1, soft: 11, to: [s * .06, post ? -.2 : -.14, post ? .36 : .42], palm: [0, -.25, 1], dir: [-s, .45, .25] }; my.twist = s * .18; }
+    if (w === 1) { both([.25, .5, .2], [0, -.1, 1], [.05, 1, .15], 14); my.low = -.11; my.tilt = -.18; }
+    if (w === 2) { both([.17, -.16, post ? .36 : .42], [0, -.1, 1], [-.15, .9, .5]); my.low += .03; }
+    if (w === 3) { both([.55, -.08, .16], [-.3, -.2, 1], [.8, .3, .5], 10); my.low = .08; my.tilt = -.1; }
+    if (w === 4) { my.arm[i] = { rel: 1, soft: 14, to: [s * .22, -.52, .5], palm: [0, .7, .6], dir: [0, -.2, 1] }; my.arm[1 - i] = { rel: 1, soft: 9, to: [-s * .5, -.02, .1], palm: [0, -.5, .8], dir: [-s * .7, .4, .4] }; my.low = .07; my.tilt = .08; my.twist = -s * .25; }
+    if (w === 5) { if (since < .5) { both([.56, .02, .08], [-.2, -.7, .6], [.8, .5, .3], 13); my.tilt = -.24; my.low = .05; my.roll = -(H?.side || 1) * .1; } else my.arm[i] = { rel: 1, soft: 10, to: [s * .08, -.14, .42], palm: [0, -.25, 1], dir: [-s, .45, .25] }; }
+  }
+  if (me.rec) { const e = Math.exp(-dt * 4.5); me.rec[0] *= e; me.rec[1] *= e; if (d.jump < 0) { my.x += me.rec[0]; my.z += me.rec[1]; } }
   if (d.jump >= 0) { my.fix = [LAY, 3 + d.jump * 1.32, false]; my.snap = 15; my.arm = [null, { to: [-.16, 2.95, .45], palm: [0, .1, 1], dir: [.03, 1, .2], quick: 14 }]; }
   // 跳んだ手は球へ向かう。当たったら、そのまま振りぬく
   const swat = done && fly && P.result.type === 'block' ? fly.t : -1;
