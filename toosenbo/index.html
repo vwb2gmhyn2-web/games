@@ -57,11 +57,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @keyframes slam{from{transform:skew(-9deg) rotate(-4deg) scale(2.4);opacity:0}45%{opacity:1}}
 @keyframes band{from{transform:skewY(-4deg) scaleX(0)}}
 @keyframes rise{from{transform:rotate(-4deg) translateY(.5em);opacity:0}}
-#play.rep #bar,#play.rep #pad{visibility:hidden}
 @media(min-aspect-ratio:1/1){#word.hit{top:auto;bottom:7%;font-size:clamp(46px,15vh,118px)}}
-#replay{position:absolute;inset:0;border:solid #000;border-width:clamp(34px,7vh,64px) 0}
-#replay b{position:absolute;left:max(16px,4vw);top:12px;font-size:17px;background:var(--red);color:#fff;padding:2px 12px;border-radius:3px}
-#replay span{position:absolute;right:max(16px,4vw);top:14px;font-size:14px;opacity:.85}
 @keyframes pop{from{transform:scale(1.5);opacity:0}}
 #intro{position:absolute;left:max(16px,5vw);top:92px;pointer-events:auto;cursor:pointer;background:#10131ce0;border-radius:8px;padding:14px 20px;max-width:min(88vw,380px)}
 #foeName{font-size:44px}#foeMove{color:var(--gold)}
@@ -91,7 +87,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     <button id="pause">休む</button>
   </div>
   <div id="word" role="status"></div>
-  <div id="replay" hidden><b>リプレイ</b><span>押すと次へ</span></div>
   <div id="intro"><span id="foeNo"></span><h2 id="foeName"></h2><p id="foeRole"></p><p id="foeMove"></p><p id="foeTip"></p></div>
   <div id="pad">
     <div><button data-k="left" aria-label="左へ"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></button><button data-k="right" aria-label="右へ"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></button></div>
@@ -765,6 +760,8 @@ const MOTION = {"fps": 30, "clips": [["102_22", "guard", 0, 37, 0.833], ["102_23
 </script>
 <script>/* 記録した人の動き（motion.js）を、選手に演じさせる。
    今の速さと足の位置にいちばん近い一瞬を探して、つないでいく */
+// 種類ごとの、ならす長さ（秒）と、残すゆれの割合
+const CALM = { guard: [.12, .4], handle: [.12, .45], drive: [.12, .45], run: [.1, .55], take: [.085, .62], roam: [.1, .6], stand: [.15, .5], shot: [.06, .6, 1], layup: [.06, .7, 1], fin: [.06, .7, 1] }; // 3つ目の 1 は、腰の高さをそのまま残す（跳ぶ動き）
 const REC = (() => {
   const M = MOTION, q = unpack(M.q, Int16Array), h = unpack(M.h, Int16Array), v = unpack(M.v, Int16Array), f = unpack(M.f, Int16Array), n = h.length / 3, D = 15, feat = new Float32Array(n * 2 * D), clips = M.clips.map(([name, tag, at, len, start]) => ({ name, tag, at, len, start }));
   // 映像から読み取った記録は、つま先の向きを読み違えていることがある。膝の向く方へ、少しだけ外に開いて付け直す
@@ -773,6 +770,14 @@ const REC = (() => {
     const A = [], turn = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)); for (let i = 0; i < c.len; i++) { const k = c.at + i, n = qz(k, knee), p = qz(k, 0), e = qz(k, foot), hip = Math.atan2(p[0], p[2]), d = Math.max(-.45, Math.min(1, turn(Math.atan2(n[0], n[2]), hip) * Math.sign(out))) * Math.sign(out); A.push([d + out, hip, Math.max(-.85, Math.min(.3, Math.asin(Math.max(-1, Math.min(1, e[1]))))) ]); }
     for (let i = 0; i < c.len; i++) { let yaw = 0, pit = 0, sum = 0; for (let j = Math.max(0, i - 4); j <= Math.min(c.len - 1, i + 4); j++) { const w = Math.exp(-((j - i) ** 2) / 8); yaw += A[j][0] * w; pit += A[j][2] * w; sum += w; } const r = new THREE.Quaternion().setFromEuler(new THREE.Euler(-pit / sum, A[i][1] + yaw / sum, 0, 'YXZ')), o = ((c.at + i) * 19 + foot) * 4; if (r.w < 0) r.set(-r.x, -r.y, -r.z, -r.w); [r.x, r.y, r.z, r.w].forEach((x, n) => q[o + n] = Math.round(x * 32767)); }
   } }
+  /* 胴を静める。元の記録は、背中を1秒に2〜3回も曲げ伸ばししている。前後のコマから遅れなしでならし、胴を1本の芯にして、脚だけを動かす */
+  { const Q4 = THREE.Quaternion, done = new Uint8Array(n), get = (k, b) => { const o = (k * 19 + b) * 4; return new Q4(q[o] / 32767, q[o + 1] / 32767, q[o + 2] / 32767, q[o + 3] / 32767).normalize(); }, put = (k, b, r) => { const o = (k * 19 + b) * 4, s = r.w < 0 ? -32767 : 32767; q[o] = Math.round(r.x * s); q[o + 1] = Math.round(r.y * s); q[o + 2] = Math.round(r.z * s); q[o + 3] = Math.round(r.w * s); };
+    const soft = (A, sec, i) => { const w = Math.ceil(sec * M.fps * 2.5), r = [0, 0, 0, 0], c = A[i]; for (let j = -w; j <= w; j++) { const a = A[Math.max(0, Math.min(A.length - 1, i + j))], g = Math.exp(-((j / (sec * M.fps)) ** 2) / 2), s = a.dot(c) < 0 ? -g : g; r[0] += a.x * s; r[1] += a.y * s; r[2] += a.z * s; r[3] += a.w * s; } return new Q4(...r).normalize(); };
+    for (const c of clips) { if (!CALM[c.tag] || done[c.at]) continue; const [fine, keep] = CALM[c.tag], F = Array.from({ length: c.len }, (_, i) => c.at + i), J = b => F.map(k => get(k, b)), pel = J(0), che = J(2), nec = J(3), D = new Q4();
+      const quiet = (A, sec, kp) => A.map((_, i) => soft(A, .55, i).slerp(soft(A, sec, i), kp)), P = quiet(pel, fine * .7, Math.min(1, keep + .2)), rel = quiet(che.map((x, i) => pel[i].clone().invert().multiply(x)), fine, keep * .6), nr = quiet(nec.map((x, i) => che[i].clone().invert().multiply(x)), fine, keep * .5);
+      F.forEach((k, i) => { done[k] = 1; const C = P[i].clone().multiply(rel[i]), N = C.clone().multiply(nr[i]), hd = N.clone().multiply(nec[i].clone().invert()).multiply(get(k, 4)), d = C.clone().multiply(che[i].clone().invert()); put(k, 0, P[i]); put(k, 1, P[i].clone().slerp(C, .5)); put(k, 2, C); put(k, 3, N); put(k, 4, hd); for (const b of [5, 6, 7, 8, 12, 13, 14, 15]) put(k, b, D.copy(d).multiply(get(k, b))); });
+      if (CALM[c.tag][2]) continue; const H = F.map(k => [h[k * 3], h[k * 3 + 1], h[k * 3 + 2]]), avg = (i, sec, j) => { let a = 0, s = 0; const w = Math.ceil(sec * M.fps * 2.5); for (let e = -w; e <= w; e++) { const g = Math.exp(-((e / (sec * M.fps)) ** 2) / 2); a += H[Math.max(0, Math.min(H.length - 1, i + e))][j] * g; s += g; } return a / s; }; F.forEach((k, i) => { for (let j = 0; j < 3; j++) { const m = avg(i, .5, j); h[k * 3 + j] = Math.round(m + (avg(i, fine * .7, j) - m) * Math.min(1, keep + .15)); } });
+    } }
   // 探すための特徴: 足の位置と速さ、体の速さ、少し先の速さ、腰の高さ。後ろ半分は左右を裏返したもの
   for (const c of clips) for (let i = 0; i < c.len; i++) for (let m = 0; m < 2; m++) {
     const k = c.at + i, a = Math.max(c.at, k - 1), b = Math.min(c.at + c.len - 1, k + 1), w = Math.min(c.at + c.len - 1, k + 5), w2 = Math.min(c.at + c.len - 1, k + 11), s = m ? -1 : 1, o = (k + m * n) * D, F = (t, j) => f[t * 8 + j] / 8000, V = (t, j) => v[t * 3 + j] / 3000, dt = (b - a) / M.fps || 1;
@@ -837,7 +842,7 @@ function palms(m) {
 }
 /* p: x,z,yaw,vx,vz,tag / mir(裏返しを固定) / fix:[記録,秒,裏返し] / lift(追加の高さ) / low(腰を落とす) / ax,az(これから向かう速さ) / look(見る点) / arm:[左,右]={to,palm,dir,quick, rel(両肩のまん中から測る), soft(今の手の場所から、ばねのように動かす強さ), world,wk(会場の点へ寄せる割合)} */
 // ぶつかった勢い。(wx,wz)=押された向き（会場）、pw=強さ、tw=ひねり
-function jolt(m, wx, wz, pw, tw) { const st = m.act; if (!st) return; const io = st.io || (st.io = { x: vec(), v: vec(), y: 0, w: 0 }), s = Math.sin(m.yaw), c = Math.cos(m.yaw), lx = wx * c - wz * s, lz = wx * s + wz * c; io.v.x += lz * pw; io.v.z -= lx * pw; io.v.y += tw * pw; io.v.clampLength(0, 6); io.w += Math.min(.7, pw * .16); }
+function jolt(m, wx, wz, pw, tw) { const st = m.act; if (!st) return; const io = st.io || (st.io = { x: vec(), v: vec(), y: 0, w: 0 }), s = Math.sin(m.yaw), c = Math.cos(m.yaw), lx = wx * c - wz * s, lz = wx * s + wz * c; io.v.x += lz * pw * .6; io.v.z -= lx * pw * .6; io.v.y += tw * pw * .35; io.v.clampLength(0, 3.5); io.w += Math.min(.7, pw * .16); }
 const wA = vec(), wB = vec(), nextPose = newPose();
 /* 胴は1本の芯として動かす。腰・背中・首・肩の行ったり来たりだけを小さくし、ゆっくりした姿勢の変化は残す */
 const UPPER = [2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 15], qs = new THREE.Quaternion(), qd = new THREE.Quaternion();
@@ -874,13 +879,13 @@ function perform(m, p, dt) {
     }
     const over = !C || st.fixed || kin(p.tag, C) === undefined || (p.mir !== undefined && st.mir !== p.mir) || (!(still && C.tag === 'ready') && st.t > C.at + C.len - 2);
     // 合っているあいだは、同じ記録をそのまま流す。ときどき、もっと合う所がないか見る
-    if (over || (p.tag !== 'idle' && !(still && C.tag === 'ready') && st.age > .24 && st.seen > .09)) {
+    if (over || (p.tag !== 'idle' && !(still && C.tag === 'ready') && st.age > .4 && st.seen > .09)) {
       st.seen = 0; const P = prev || st.pose, fv = st.foot.map(f => f.lv || [0, 0]); [0, 1].forEach(i => { want[i * 4] = P.foot[i].x * 1.6; want[i * 4 + 1] = P.foot[i].z * 1.6; want[i * 4 + 2] = fv[i][0] * .16; want[i * 4 + 3] = fv[i][1] * .16; });
       // これからの速さ。行きたい速さへ、床をつかめる強さの範囲で変わっていくと読む
       const cap = { guard: 3, handle: 2.6, idle: .5, ready: .3, retreat: 1.9, drive: 4.6, run: 4.6, stand: 1 }[p.tag], put = (o, x, z, k) => { const l = Math.min(1, cap / (Math.hypot(x, z) || 1)); want[o] = x * l * k; want[o + 1] = z * l * k; }, dx = u[0] - v[0], dz = u[1] - v[1], dn = Math.hypot(dx, dz) || 1, go = s => { const k = Math.min(1, 9.5 * s / dn); return [v[0] + dx * k, v[1] + dz * k]; };
       put(8, ...v, .5); put(10, ...go(.17), .5); put(12, ...go(.37), .4); want[14] = { guard: .74, ready: .72, handle: .88, idle: .84, retreat: .88, drive: .82, run: .88, stand: .97 }[p.tag] * 3.2;
       const [cost, hit] = search(p.tag, st, p.mir); let now = 1e9; if (!over) now = kin(p.tag, C) + costAt(Math.min(C.at + C.len - 1, Math.round(st.t)), st.mir, 1e9);
-      if (hit && (over || cost < now * .55 - .12)) { cut = !(C === hit[0] && st.mir === hit[2] && Math.abs(st.t - hit[1]) < 7); if (cut) { [st.clip, st.t, st.mir] = hit; st.age = 0; st.ph = undefined; if (p.tag === 'idle') st.past = [hit[0], ...(st.past || []).filter(c => c !== hit[0])].slice(0, 3); } }
+      if (hit && (over || cost < now * .5 - .15)) { cut = !(C === hit[0] && st.mir === hit[2] && Math.abs(st.t - hit[1]) < 7); if (cut) { [st.clip, st.t, st.mir] = hit; st.age = 0; st.ph = undefined; if (p.tag === 'idle') st.past = [hit[0], ...(st.past || []).filter(c => c !== hit[0])].slice(0, 3); } }
     }
     st.fixed = false;
   }
@@ -894,9 +899,9 @@ function perform(m, p, dt) {
   if (prev && dt > 0) for (let b = 0; b < 19; b++) toVec(q1.copy(P.q[b]).multiply(q2.copy(prev.q[b]).invert()), st.spin[b]).divideScalar(dt); st.show = st.show || newPose(); for (let b = 0; b < 19; b++) st.show.q[b].copy(P.q[b]);
   steady(st, P.q, p, dt, !prev);
   // 上半身を傾ける（前が正）
-  const ease2 = (k, to, w) => { const v = k + 'V'; st[k] = st[k] || 0; st[v] = (st[v] || 0); const e = Math.exp(-w * dt), x = st[k] - to, j = (st[v] + x * w) * dt; st[k] = to + (x + j) * e; st[v] = (st[v] - j * w) * e; }; ease2('tilt', p.tilt || 0, 11); if (Math.abs(st.tilt) > .004) [1, 2, 3, 5, 6, 7, 8, 12, 13, 14, 15].forEach(b => P.q[b].premultiply(q1.setFromAxisAngle(X, st.tilt * (b === 1 ? .6 : 1))));
+  const ease2 = (k, to, w) => { const v = k + 'V'; st[k] = st[k] || 0; st[v] = (st[v] || 0); const e = Math.exp(-w * dt), x = st[k] - to, j = (st[v] + x * w) * dt; st[k] = to + (x + j) * e; st[v] = (st[v] - j * w) * e; }; ease2('tilt', (p.tilt || 0) * (p.fix ? 1 : .6), p.fix ? 11 : 6); if (Math.abs(st.tilt) > .004) [1, 2, 3, 5, 6, 7, 8, 12, 13, 14, 15].forEach(b => P.q[b].premultiply(q1.setFromAxisAngle(X, st.tilt * (b === 1 ? .6 : 1))));
   { // ひねり・横の傾きと、ぶつかった後のゆれ（ばね）
-    ease2('twist', p.twist || 0, 12); ease2('roll', p.roll || 0, 12); const io = st.io; if (io && dt > 0) for (let n = 0; n < 2; n++) { const h = dt / 2; io.v.addScaledVector(io.x, -150 * h).multiplyScalar(Math.exp(-21 * h)); io.x.addScaledVector(io.v, h); io.w += (-160 * io.y - 22 * io.w) * h; io.y += io.w * h; }
+    ease2('twist', (p.twist || 0) * .6, 7); ease2('roll', (p.roll || 0) * .6, 7); const io = st.io; if (io && dt > 0) for (let n = 0; n < 2; n++) { const h = dt / 2; io.v.addScaledVector(io.x, -150 * h).multiplyScalar(Math.exp(-28 * h)); io.x.addScaledVector(io.v, h); io.w += (-160 * io.y - 22 * io.w) * h; io.y += io.w * h; }
     const a = io ? io.x.x : 0, b = st.twist + (io ? io.x.y : 0), g = st.roll + (io ? io.x.z : 0); if (Math.abs(a) + Math.abs(b) + Math.abs(g) > .004) { const E = k => q1.setFromEuler(new THREE.Euler(a * k, b * k, g * k, 'YXZ')); P.q[0].premultiply(E(.2)); P.q[1].premultiply(E(.55)); [2, 5, 6, 7, 8, 12, 13, 14, 15].forEach(n => P.q[n].premultiply(E(1))); P.q[3].premultiply(E(.8)); P.q[4].premultiply(E(.6)); }
   }
   // 歩幅。進む向きにだけ伸ばす
@@ -930,7 +935,7 @@ function perform(m, p, dt) {
     const [lx, lz] = loc(F.x - p.x, F.z - p.z); return vec(lx, F.y, lz);
   });
   if (dt > 0 && prev) goal.forEach((q, i) => { st.foot[i].lv = [(q.x - prev.foot[i].x) / dt, (q.z - prev.foot[i].z) / dt].map(x => Math.max(-5, Math.min(5, x))); });
-  st.low += ((p.low || 0) - st.low) * (1 - Math.exp(-dt * 6)); const mid = P.h.clone(); mid.y += (p.lift || 0) - st.low - (st.io && !p.lift ? Math.max(-.02, Math.min(.09, st.io.y)) : 0);
+  ease2('low', (p.low || 0) * (p.fix ? 1 : .7), 6); const mid = P.h.clone(); mid.y += (p.lift || 0) - st.low - (st.io && !p.lift ? Math.max(-.02, Math.min(.09, st.io.y)) : 0);
   const HIP = m.rig.hip, set = (i, at, q) => { B[i].position.copy(at); B[i].quaternion.copy(q); }, off = (q, i, from) => J[i].clone().sub(from).applyQuaternion(q), full = len(LEGS[0], LEGS[0] + 1) + len(LEGS[0] + 1, LEGS[0] + 2);
   let sink = 0; goal.forEach((q, i) => { if (!st.foot[i].on) return; const hx = mid.x + SIDE[i] * .11, d = Math.hypot(q.x - hx, q.z - mid.z); sink = Math.max(sink, mid.y - (J[LEGS[0] + 2].y + q.y + Math.sqrt(Math.max(.16, full * full * .985 - d * d)) + .02)); }); st.sink = (st.sink || 0) + (sink - (st.sink || 0)) * (1 - Math.exp(-dt * 30)); mid.y -= st.sink;
   const Q = P.q, pel = off(Q[0], 0, HIP).add(mid), spi = off(Q[0], 1, HIP).add(mid), che = off(Q[1], 2, J[1]).add(spi), nec = off(Q[2], 3, J[2]).add(che), hea = off(Q[3], 4, J[3]).add(nec);
@@ -1121,32 +1126,13 @@ function setFoe(f) {
   foe = makeMan({ who, face: id + 1, hair: HAIRS[HAIRN[id]], hairColor: hc[(id * 3 + (id >> 2)) % hc.length], body: f.col, trim: light ? '#1b1c22' : '#f3efe4', no: f.no, team: 'VISITORS', name: f.name, sleeve: id % 3 === 1, band: id % 5 === 0 || id === 28, gear: id % 4 === 3 ? f.col : id % 7 === 2 ? '#c8402a' : id % 7 === 5 ? '#f3efe4' : '#16171b', beard: [0, .8, .3, 0, .55, .2, 1, 0][(id * 5 + (id >> 3)) % 8], brow: id % 2 ? 'brow' : 'brow2', shoe: ['#ffffff', '#d8d8de', '#ffe9e2', '#8d94a3', '#f2d24a'][id % 5], size: f.size });
   foe.form = SHOTS[id % 3];
 }const NEAR = [2.8, 3.8]; // カメラの近さ [横長, 縦長]
-function resetView() { fly = null; side = 1; tape.list.length = 0; tape.t = 0; tape.last = tape.hit = -1; cam.punch = cam.kick = 0; if (boards) cheerFor('sign'); }
+function resetView() { fly = null; side = 1; cam.punch = cam.kick = 0; if (boards) cheerFor('sign'); }
 function startFly(P) {
   const r = P.result, from = lastBall.clone(); side = P.a.x > 0 ? 1 : -1;
   if (r.type === 'score' || r.type === 'miss') fly = { t: 0, from, kind: r.type, time: FIN[P.a.style]?.slam ? .09 : .55 + Math.hypot(P.a.x, P.a.q) * .075, bank: ['layup', 'put', 'euro', 'clutch'].includes(P.a.style), high: FIN[P.a.style]?.slam ? 0 : ['scoop', 'roll', 'reverse'].includes(P.a.style) ? .42 : P.a.style === 'float' ? 1.7 : P.a.style === 'hook' ? 1.35 : 1, off: (P.a.x > 0 ? -1 : 1) * .24, hit: false };
   else if (r.type === 'block') { // はたいた球は、撃った人の横を抜けて飛ぶ
     const ax = P.a.x - P.d.x, az = P.d.q - P.a.q, n = Math.hypot(ax, az) || 1, k = P.a.x > 0 ? -1 : 1, c = Math.cos(P.view), s = Math.sin(P.view), dir = vec(ax / n * .55 + c * k * .85, 0, az / n * .55 + s * k * .85).normalize(); fly = { t: 0, from, kind: 'free', swat: true, dir, v: dir.clone().multiplyScalar(6.2).setY(.9), hit: true }; }
   else fly = { t: 0, from, kind: r.type === 'steal' ? 'mine' : 'free', v: vec(0, 1, 0), hit: true, push: vec(P.a.q - P.d.q, 0, P.a.x - P.d.x).normalize() }; if (r.type === 'steal') { const s = Math.sin(me.yaw), c = Math.cos(me.yaw), lx = (from.x - me.x) * c - (from.z - me.z) * s; fly.by = lx > 0 ? 0 : 1; if (fly.push.x * c - fly.push.z * s > 0 === lx > 0) fly.push.negate(); }
-}
-/* 決まる前後の動きを覚えておき、別の角度からゆっくり見せる */
-const tape = { list: [], t: 0, last: -1, hit: -1, at: vec(), dir: 0 };
-function record(dt) {
-  tape.t += dt; if (tape.t - tape.last < .012) return; tape.last = tape.t; const o = tape.list.length > 150 ? tape.list.shift() : { d: new Float32Array(300) }, a = o.d; let i = 0; o.t = tape.t;
-  for (const m of [foe, me]) { a[i++] = m.root.position.x; a[i++] = m.root.position.z; a[i++] = Math.sin(m.yaw); a[i++] = Math.cos(m.yaw); a[i++] = m.curl ? m.curl.value.x : 0; a[i++] = m.curl ? m.curl.value.y : 0; for (const b of m.bones) { b.position.toArray(a, i); b.quaternion.toArray(a, i + 3); i += 7; } }
-  ball.position.toArray(a, i); a[i + 3] = ball.rotation.x; tape.list.push(o);
-}
-function markHit() { tape.hit = tape.t; tape.at.copy(lastBall); tape.dir = Math.atan2(foe.x - me.x, foe.z - me.z); }
-const RB = .42, RE = .42; let rp = null;
-function startReplay() { if (tape.hit < 0 || tape.list.length < 12) return false; rp = { t: Math.max(tape.list[0].t, tape.hit - RB), real: 0, side: (() => { const c = Math.cos(tape.dir), s = Math.sin(tape.dir), lat = (x, z) => (x - me.root.position.x) * c - (z - me.root.position.z) * s, b = lat(tape.at.x, tape.at.z), v = lat(cam.p.x, cam.p.z); return Math.abs(b) > .12 ? Math.sign(b) : v > 0 ? -1 : 1; })() }; return true; }
-function drawReplay(real) {
-  const L = tape.list, off = rp.t - tape.hit; rp.real += real; rp.t += real * (off < -.16 ? .8 : off < .12 ? .24 : .6); if (rp.t >= Math.min(tape.hit + RE, L[L.length - 1].t)) return false;
-  let j = 1; while (j < L.length - 1 && L[j].t < rp.t) j++; const A = L[j - 1], B = L[j], k = Math.max(0, Math.min(1, (rp.t - A.t) / Math.max(1e-4, B.t - A.t))), a = A.d, b = B.d, mix = i => a[i] + (b[i] - a[i]) * k; let i = 0;
-  for (const m of [foe, me]) { m.root.position.set(mix(i), 0, mix(i + 1)); m.root.rotation.y = Math.atan2(mix(i + 2), mix(i + 3)); if (m.curl) m.curl.value.set(mix(i + 4), mix(i + 5)); i += 6; for (const o of m.bones) { o.position.set(mix(i), mix(i + 1), mix(i + 2)); o.quaternion.fromArray(a, i + 3).slerp(qA.fromArray(b, i + 3), k); i += 7; } }
-  ball.position.set(mix(i), mix(i + 1), mix(i + 2)); ball.rotation.x = mix(i + 3);
-  const tall = innerWidth / innerHeight < .8, w = tape.dir + rp.side * (1.15 + rp.real * .16), far = (tall ? 4.3 : 3.5) - rp.real * .12, h = tape.at, mx = (foe.root.position.x + me.root.position.x) / 2, mz = (foe.root.position.z + me.root.position.z) / 2;
-  camera.position.set(Math.max(-8.6, Math.min(8.6, mx + Math.sin(w) * far)), .95 + h.y * .12, Math.min(3.6, mz + Math.cos(w) * far)); t1.set(mx, .86 + h.y * .27, mz).lerp(t2.set(ball.position.x, Math.min(2.2, Math.max(.8, ball.position.y)), ball.position.z), .16); camera.fov = tall ? 50 : 42; camera.updateProjectionMatrix(); camera.lookAt(t1);
-  party(real, 1); kick(0); renderAll(); watchSpeed(); return true;
 }
 // 会場の盛り上がり。on: 0〜1
 let heat = 0; function cheerFor(type) { boards.mat.map = boards.maps[type] || boards.maps.sign; }
@@ -1270,13 +1256,13 @@ function drawView(P, dt, real) {
   // 触れている時の受け方。ぶつかり方で変わる
   else if (!done && near < (since < .6 ? 1.7 : 1.12) && frontOf(P) > .2 && ['drive', 'post', 'stuck', 'take', 'tell', 'snatch', 'jab', 'fake', 'swap'].includes(act)) {
     const post = act === 'post', i = a.hand > 0 ? 0 : 1, s = i ? -1 : 1, w = H?.d || 0, both = (to, palm, dir, soft = 11) => { my.arm = [1, -1].map(g => ({ rel: 1, soft, to: [g * to[0], to[1], to[2]], palm: [g * palm[0], palm[1], palm[2]], dir: [g * dir[0], dir[1], dir[2]] })); };
-    my.tilt = post ? .1 : -.14; my.low = post ? .04 : -.02;
+    my.tilt = post ? .16 : .1; my.low = post ? .02 : -.06; // 胸から受ける。後ろへ反らない
     if (w === 0) { my.arm[i] = { rel: 1, soft: 11, to: [s * .06, post ? -.2 : -.14, post ? .36 : .42], palm: [0, -.25, 1], dir: [-s, .45, .25] }; my.twist = s * .18; }
-    if (w === 1) { both([.25, .5, .2], [0, -.1, 1], [.05, 1, .15], 14); my.low = -.11; my.tilt = -.18; }
+    if (w === 1) { both([.25, .5, .2], [0, -.1, 1], [.05, 1, .15], 14); my.low = -.13; my.tilt = .02; }
     if (w === 2) { both([.17, -.16, post ? .36 : .42], [0, -.1, 1], [-.15, .9, .5]); my.low += .03; }
-    if (w === 3) { both([.55, -.08, .16], [-.3, -.2, 1], [.8, .3, .5], 10); my.low = .08; my.tilt = -.1; }
-    if (w === 4) { my.arm[i] = { rel: 1, soft: 14, to: [s * .22, -.52, .5], palm: [0, .7, .6], dir: [0, -.2, 1] }; my.arm[1 - i] = { rel: 1, soft: 9, to: [-s * .5, -.02, .1], palm: [0, -.5, .8], dir: [-s * .7, .4, .4] }; my.low = .07; my.tilt = .08; my.twist = -s * .25; }
-    if (w === 5) { if (since < .5) { both([.56, .02, .08], [-.2, -.7, .6], [.8, .5, .3], 13); my.tilt = -.24; my.low = .05; my.roll = -(H?.side || 1) * .1; } else my.arm[i] = { rel: 1, soft: 10, to: [s * .08, -.14, .42], palm: [0, -.25, 1], dir: [-s, .45, .25] }; }
+    if (w === 3) { both([.55, -.08, .16], [-.3, -.2, 1], [.8, .3, .5], 10); my.low = .02; my.tilt = .12; }
+    if (w === 4) { my.arm[i] = { rel: 1, soft: 14, to: [s * .22, -.52, .5], palm: [0, .7, .6], dir: [0, -.2, 1] }; my.arm[1 - i] = { rel: 1, soft: 9, to: [-s * .5, -.02, .1], palm: [0, -.5, .8], dir: [-s * .7, .4, .4] }; my.low = .03; my.tilt = .16; my.twist = -s * .25; }
+    if (w === 5) { if (since < .5) { both([.56, .02, .08], [-.2, -.7, .6], [.8, .5, .3], 13); my.tilt = -.1; my.low = .0; my.roll = -(H?.side || 1) * .1; } else my.arm[i] = { rel: 1, soft: 10, to: [s * .08, -.14, .42], palm: [0, -.25, 1], dir: [-s, .45, .25] }; }
   }
   if (me.rec) { const e = Math.exp(-dt * 4.5); me.rec[0] *= e; me.rec[1] *= e; if (d.jump < 0) { my.x += me.rec[0]; my.z += me.rec[1]; } }
   if (d.jump >= 0) { my.fix = [LEAP, 20.97 + d.jump * 1.15, true]; my.snap = 17; my.arm = [null, d.jump < .5 ? { rel: 1, soft: 20, to: [-.17, d.jump < .05 ? .2 : .62, .3], palm: [0, -.1, 1], dir: [.03, 1, .22] } : null]; // 両足で踏み切り、片手を上へ伸ばす。いちばん高いのは .29 秒ごろ
@@ -1331,7 +1317,7 @@ function drawView(P, dt, real) {
   cam.shake = Math.max(0, cam.shake - real * 2.4); camera.position.copy(cam.p);
   if (!calm) { const n = cam.shake * .09; camera.position.x += (Math.random() - .5) * n; camera.position.y += (Math.random() - .5) * n; }
   cam.punch = (cam.punch || 0) * Math.exp(-real * 2.6); cam.kick = Math.max(0, (cam.kick || 0) - real * 3.2); { const f = (tall ? 56 : 42) * (1 - (calm ? 0 : cam.punch)); if (Math.abs(f - camera.fov) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } }
-  camera.lookAt(cam.l); camera.updateMatrixWorld(); kick(cam.kick); record(dt); renderAll(); watchSpeed();
+  camera.lookAt(cam.l); camera.updateMatrixWorld(); kick(cam.kick); renderAll(); watchSpeed();
 }
 /* 画質。1=選手の映り込みあり 0=なし。細かさ（area、百万画素）は、このPCで1コマ12ミリ秒に収まるいちばん細かい値を測って決める */
 let area = .8;
@@ -1364,35 +1350,6 @@ const $ = id => document.getElementById(id), KEY = 'toosenbo';
 let best = 0; try { best = +localStorage.getItem(KEY) || 0; } catch {}
 let run = newRun(), P = null, mode = 'title', hold = {}, press = {}, timer = 0, acc = 0, before = 0, slow = 1, wordT = 0, told = false, paused = false;
 
-/* 音 */
-let ac = null, noise = null;
-function wake() { try { ac = ac || new AudioContext(); ac.resume(); } catch {} }
-function tone(f, to, d, v = .08, type = 'triangle', at = 0) {
-  if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
-  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d);
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
-}
-function hiss(d, v, f, q = 1) {
-  if (!ac) return;
-  if (!noise) { noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
-  const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
-  s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-  s.connect(b).connect(g).connect(ac.destination); s.start(t, Math.random()); s.stop(t + d);
-}
-// 歓声。わっと上がって、ゆっくり引く。k が大きいほど大きく長い
-function roar(k) {
-  if (!ac) return; if (!noise) hiss(.01, .001, 500); const t = ac.currentTime, d = 1.8 + k * 1.2;
-  for (const [f, q, v] of [[420, .5, .3], [950, .7, .22], [2100, .9, .08]]) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f * .8, t); b.frequency.linearRampToValueAtTime(f * 1.15, t + .35); b.frequency.linearRampToValueAtTime(f * .85, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * k, t + .16); g.gain.linearRampToValueAtTime(v * k * .75, t + .7); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(b).connect(g).connect(ac.destination); s.start(t, Math.random()); s.stop(t + d); }
-  if (k > .7) for (let i = 0; i < 3; i++) { const f = 1900 + Math.random() * 700; tone(f, f * 1.35, .28, .018, 'sine', .25 + Math.random() * .9); }
-}
-// 当たった音。低い響きと、はじける音を重ねる
-function smack(block) {
-  if (block) { tone(120, 34, .42, .5, 'sine'); tone(260, 70, .13, .35, 'triangle'); hiss(.05, .9, 1700, .5); hiss(.22, .25, 420, .6); }
-  else { hiss(.035, .8, 2900, .7); tone(420, 120, .09, .3, 'triangle'); tone(100, 45, .25, .3, 'sine'); hiss(.2, .16, 5200, .5); }
-}
-const squeak = () => tone(1500, 2300, .09, .035, 'sine');
-const thud = () => tone(150, 55, .11, .22, 'sine');
-
 function word(s, cls = '', ms = 700, sub = '') { const w = $('word'), b = document.createElement('b'); b.textContent = s; w.replaceChildren(b); if (sub) { const e = document.createElement('span'); e.textContent = sub; w.append(e); } w.className = ''; void w.offsetWidth; w.className = 'on ' + cls; wordT = ms / 1000; }
 function hud() {
   $('wins').textContent = run.wins;
@@ -1402,7 +1359,7 @@ function hud() {
 function show(id) { for (const k of ['title', 'intro', 'pick', 'end']) $(k).hidden = k !== id; $('play').hidden = id === 'title' || id === 'end' || id === 'pick'; }
 
 function prepare() {
-  P = newPlay(run); replay(false); resetView(); setFoe(P.f); acc = 0; slow = 1; told = false; hold = {}; press = {};
+  P = newPlay(run); resetView(); setFoe(P.f); acc = 0; slow = 1; told = false; hold = {}; press = {};
 }
 function intro() {
   mode = 'intro'; prepare(); hud(); show('intro');
@@ -1411,30 +1368,21 @@ function intro() {
   $('foeMove').textContent = m.name; $('foeTip').textContent = m.tip;
   timer = 2.3;
 }
-function live() { mode = 'live'; $('intro').hidden = true; tone(900, 900, .12, .06, 'square'); }
+function live() { mode = 'live'; $('intro').hidden = true; }
 
 const NAMES = { block: 'ブロック', steal: 'スティール', miss: '外させた', clock: '時間切れ', score: '決められた' };
 function hear(e) {
-  if (e.type === 'act') {
-    if (['back', 'hesi', 'swap', 'halt', 'snatch', 'euro', 'turn'].includes(e.act)) squeak();
-    if (e.act === 'drive' || e.act === 'take') hiss(.12, .06, 1800);
-  }
-  if (e.type === 'jump') hiss(.15, .08, 500);
-  if (e.type === 'wall') { thud(); cam.shake = .6; buzz(20); }
-  if (e.type === 'whiff') { hiss(.12, .1, 2600); }
+  if (e.type === 'wall') { cam.shake = .6; buzz(20); }
   if (e.type === 'end') finish(P.result);
 }
 const buzz = n => { try { navigator.vibrate?.(n); } catch {} };
-let stopT = 0, wordIn = 0, show2 = false; // 止め絵の残り、文字が出るまで、リプレイを見せるか
-function replay(on) { $('replay').hidden = !on; $('play').classList.toggle('rep', on); if (!on && show2) fitView(); show2 = on; }
+let stopT = 0, wordIn = 0; // 止め絵の残り、文字が出るまで
 function finish(r) {
-  mode = 'after'; startFly(P); stopT = wordIn = 0; if (r.stop) markHit(); timer = r.type === 'score' || r.type === 'miss' ? fly.time + 1.7 : 1.9; slow = calm ? 1 : r.type === 'block' ? .1 : r.type === 'steal' ? .14 : .3;
+  mode = 'after'; startFly(P); stopT = wordIn = 0; timer = r.type === 'score' || r.type === 'miss' ? fly.time + 1.7 : 1.9; slow = calm ? 1 : r.type === 'block' ? .1 : r.type === 'steal' ? .14 : .3;
   if (r.type === 'block' || r.type === 'steal') { // 止める、響かせる、ゆっくり動かす、の順
-    const b = r.type === 'block'; timer = b ? 1.55 : 1.45; stopT = calm ? 0 : b ? .1 : .075; wordIn = .09; smack(b); cam.shake = b ? 1.5 : .8; cam.punch = b ? .2 : .17; cam.kick = b ? 1 : .7; buzz(b ? [70, 40, 30] : [35, 30, 35]); return;
+    const b = r.type === 'block'; timer = b ? 1.55 : 1.45; stopT = calm ? 0 : b ? .1 : .075; wordIn = .09; cam.shake = b ? 1.5 : .8; cam.punch = b ? .2 : .17; cam.kick = b ? 1 : .7; buzz(b ? [70, 40, 30] : [35, 30, 35]); return;
   }
-  if (r.type === 'score' || r.type === 'miss') {
-    hiss(.1, .05, 1500);
-  } else { told = true; reveal(r); }
+  if (r.type !== 'score' && r.type !== 'miss') { told = true; reveal(r); }
 }
 function reveal(r) {
   run.row = r.stop ? (run.row || 0) + 1 : 0; const row = run.row, big = r.type === 'block' || r.type === 'steal';
@@ -1442,9 +1390,6 @@ function reveal(r) {
   else run.lost += r.pts;
   hud();
   word(r.type === 'score' ? `${r.pts}点 決められた` : NAMES[r.type] + (big ? '！' : ''), r.stop ? `good big${big ? ' hit' : ''}${row > 4 ? ' gold' : ''}` : 'bad big', big ? 1700 : 1300, row > 1 ? `${row}人連続` : '');
-  if (r.type === 'miss') tone(420, 390, .35, .1, 'square');
-  if (r.type === 'score') hiss(.35, .2, 3200);
-  if (r.stop) { roar(Math.min(1.15, (big ? .75 : .4) + row * .06)); const up = Math.pow(2, Math.min(row - 1, 7) / 12); (big ? [523, 659, 784, 1047] : [523, 659, 784]).forEach((f, i) => tone(f * up, f * up, i > 2 ? .4 : .18, .06, 'triangle', .1 + i * .08)); } else tone(260, 130, .5, .08);
 }
 function next() {
   if (run.lost >= LIMIT) return over();
@@ -1459,7 +1404,7 @@ function choose() {
   $('perks').replaceChildren(...three.map(p => {
     const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span');
     n.textContent = p.name + (run.perk[p.id] ? ` ${run.perk[p.id] + 1}` : ''); t.textContent = p.text; b.append(n, t);
-    b.onclick = () => { if (mode !== 'pick') return; tone(500, 1000, .15); if (p.id === 'heal') run.lost = Math.max(0, run.lost - 2); else run.perk[p.id]++; intro(); };
+    b.onclick = () => { if (mode !== 'pick') return; if (p.id === 'heal') run.lost = Math.max(0, run.lost - 2); else run.perk[p.id]++; intro(); };
     return b;
   }));
 }
@@ -1468,21 +1413,20 @@ function over() {
   $('endText').textContent = `最後は「${P.f.name}」に${P.result.pts}点。最高記録は${best}人。`;
 }
 function title() { mode = 'title'; run = newRun(); prepare(); show('title'); $('best').textContent = best ? `最高 ${best}人` : ''; }
-function begin() { wake(); measure(); run = newRun(); intro(); }
+function begin() { measure(); run = newRun(); intro(); }
 
 /* 操作 */
 const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ' ': 'jump', x: 'steal' };
 addEventListener('keydown', e => {
   const k = KEYS[e.key] || KEYS[e.key.toLowerCase()];
-  if (e.key === 'Escape' && mode === 'live') return pause(!paused); if (mode === 'replay' && !e.repeat) return skip();
+  if (e.key === 'Escape' && mode === 'live') return pause(!paused);
   if (!k || !['live', 'intro', 'after'].includes(mode)) return;
   e.preventDefault(); if (e.repeat) return; act(k);
 });
 addEventListener('keyup', e => { const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (k) hold[k] = false; });
-const skip = () => { if (mode === 'replay' && rp.real > .2) next(); }; $('gl').addEventListener('pointerdown', skip);
-function act(k) { if (mode === 'replay') return skip(); hold[k] = true; if (mode === 'live' && !paused) press[k] = true; else if (mode === 'intro' && timer < 2 && k !== 'left' && k !== 'right') timer = 0; }
+function act(k) { hold[k] = true; if (mode === 'live' && !paused) press[k] = true; else if (mode === 'intro' && timer < 2 && k !== 'left' && k !== 'right') timer = 0; }
 for (const b of document.querySelectorAll('[data-k]')) {
-  b.onpointerdown = e => { e.preventDefault(); wake(); try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('down'); act(b.dataset.k); };
+  b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('down'); act(b.dataset.k); };
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { b.classList.remove('down'); hold[b.dataset.k] = false; };
 }
 document.addEventListener('contextmenu', e => { if (e.target.closest('#play')) e.preventDefault(); });
@@ -1517,9 +1461,8 @@ function loop(now) {
     if (stopT > 0) { stopT -= real; dt = real * .02; } else { slow = Math.min(1, slow + real * (P.result.type === 'block' ? .9 : 1.1)); dt = real * slow; } timer -= dt;
     if (wordIn > 0 && (wordIn -= real) <= 0) { told = true; reveal(P.result); }
     if (!told && !(wordIn > 0) && fly.hit) { told = true; reveal(P.result); }
-    if (timer <= 0 && told) { if (['block', 'steal'].includes(P.result.type) && startReplay()) { mode = 'replay'; replay(true); } else next(); }
+    if (timer <= 0 && told) next();
   }
-  if (mode === 'replay') { if (wordT > 0 && (wordT -= real) <= 0) $('word').className = ''; if (!drawReplay(real)) next(); return; }
   if (wordT > 0 && (wordT -= real) <= 0) $('word').className = '';
   drawView(P, dt, real);
   if (mode === 'live' || mode === 'intro') meters();
