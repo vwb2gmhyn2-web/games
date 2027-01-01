@@ -682,7 +682,7 @@ function renderAll() { renderer.info.reset(); scene.updateMatrixWorld(); camera.
 /* 画質。1=選手の映り込みあり 0=なし。細かさ（area、百万画素）は、このPCで1コマ12ミリ秒に収まるいちばん細かい値を測って決める */
 let area = .8;
 function setQuality(q, a = area) {
-  quality = q; area = Math.max(.24, Math.min(2.1, a)); post.main.samples = area > .3 ? 4 : 2; const m = area > .45 ? 2048 : 1024; if (key.shadow.mapSize.x !== m) { key.shadow.mapSize.set(m, m); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } fitView();
+  quality = q; area = Math.max(.24, Math.min(2.1, a)); post.main.samples = area > .9 ? 4 : 2; const m = area > .45 ? 2048 : 1024; if (key.shadow.mapSize.x !== m) { key.shadow.mapSize.set(m, m); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } fitView();
 }
 function frameCost() { // GPU が描き終わるまでの時間。いちばん速かった回を使う
   const gl = renderer.getContext(), px = new Uint8Array(4); let best = 1e3; const until = performance.now() + 260;
@@ -990,6 +990,17 @@ const HAIRS = ['short04', 'short01', 'buzz', 'short02'], HAIRC = [['#1d1613', '#
 const NO = [7, 23, 11, 34, 5, 4, 30, 15, 21, 8], called = p => `${p.team ? '赤' : '白'}${p.no}番`;
 function makeTeams() { const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], shirts = [['#efece3', '#1b2b57'], ['#b3202a', '#f3efe4']]; G.men = ids.map((id, i) => { const team = i < 5 ? 0 : 1, who = [0, 2, 1, 0, 2, 1, 0, 2, 1, 0][i], size = [.97, 1, 1.02, 1.07, 1.04, .98, 1.01, 1.04, 1.07, 1][i], m = makeMan({ who, face: id, hair: HAIRS[(i * 3 + 1) % 4], hairColor: HAIRC[who][i % 3], body: shirts[team][0], trim: shirts[team][1], no: NO[i], team: team ? 'EAST' : 'WEST', name: '', sleeve: i === 1 || i === 5 || i === 8, band: i === 4 || i === 7, gear: team ? '#16171b' : '#1b2b57', beard: [0, .7, .3, 0, .55, .2, 0, .8, .4, 0][i], brow: i % 2 ? 'brow' : 'brow2', shoe: ['#ffffff', '#d8d8de', '#f2d24a', '#ffffff', '#8d94a3', '#ffe9e2'][i % 6], size }); return { m, team, size, no: NO[i], x: i - 4.5, z: -6, vx: 0, vz: 0, act: 'play', t: 0, o: {}, hand: -1, moved: -9 }; }); }
 
+/* 遠い選手は、面の少ない体にかえる。近い頂点をまとめるだけで、骨や絵の付き方は元のまま */
+const farGeo = new Map();
+function thin(g, cell) {
+  if (farGeo.has(g)) return farGeo.get(g); const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, B = g.attributes.skinIndex, ix = g.index ? g.index.array : null, rep = new Map(), to = new Uint32Array(P.count), q = (v, s) => Math.round(v / s);
+  for (let i = 0; i < P.count; i++) { const k = `${q(P.getX(i), cell)},${q(P.getY(i), cell)},${q(P.getZ(i), cell)},${B ? B.getX(i) : 0},${N ? [N.getX(i) > 0, N.getY(i) > 0, N.getZ(i) > 0] : ''},${U ? [q(U.getX(i), .12), q(U.getY(i), .12)] : ''}`; if (!rep.has(k)) rep.set(k, i); to[i] = rep.get(k); }
+  const out = [], n = ix ? ix.length : P.count; for (let i = 0; i < n; i += 3) { const a = to[ix ? ix[i] : i], b = to[ix ? ix[i + 1] : i + 1], c = to[ix ? ix[i + 2] : i + 2]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+  const f = new THREE.BufferGeometry(); for (const k in g.attributes) f.setAttribute(k, g.attributes[k]); f.setIndex(out); farGeo.set(g, f); return f;
+}
+function makeFar() { for (const p of G.men) p.skins = p.m.root.children.filter(c => c.isSkinnedMesh).map((c, i) => ({ c, near: c.geometry, far: i < 2 ? thin(c.geometry, .022) : c.geometry, small: i > 2 && i < 6 })); }
+function pickDetail() { const k = camera.fov / 62; for (const p of G.men) { const q = p.m.root.position, d = Math.hypot(q.x - camera.position.x, q.z - camera.position.z) * k, far = d > (p.isFar ? 5.6 : 6.4); if (far === p.isFar) continue; p.isFar = far; for (const s of p.skins) { s.c.geometry = far ? s.far : s.near; if (s.small) s.c.visible = !far; } } }
+
 /* 録画。10人ぶんの骨と球を覚える */
 const tape = []; let tapeT = 0;
 function record() { if (G.t - tapeT < .022) return; tapeT = G.t; const a = new Float32Array(G.men.length * 139 + 4); let i = 0; for (const { m } of G.men) { a[i++] = m.root.position.x; a[i++] = m.root.position.z; a[i++] = Math.sin(m.yaw); a[i++] = Math.cos(m.yaw); a[i++] = m.curl.value.x; a[i++] = m.curl.value.y; for (const b of m.bones) { b.position.toArray(a, i); b.quaternion.toArray(a, i + 3); i += 7; } } B.p.toArray(a, i); a[i + 3] = ball.rotation.x; tape.push({ t: G.t, a }); while (tape[0].t < G.t - 7) tape.shift(); }
@@ -1006,7 +1017,7 @@ function drawReplay(real) {
   let j = 1; while (j < L.length - 1 && L[j].t < rp.t) j++; const F = L[j - 1], N = L[j], k = clamp((rp.t - F.t) / Math.max(1e-4, N.t - F.t), 0, 1), a = F.a, b = N.a, mix = i => a[i] + (b[i] - a[i]) * k; let i = 0;
   for (const { m } of G.men) { m.root.position.set(mix(i), 0, mix(i + 1)); m.root.rotation.y = Math.atan2(mix(i + 2), mix(i + 3)); m.curl.value.set(mix(i + 4), mix(i + 5)); i += 6; for (const o of m.bones) { o.position.set(mix(i), mix(i + 1), mix(i + 2)); o.quaternion.fromArray(a, i + 3).slerp(qA.fromArray(b, i + 3), k); i += 7; } }
   ball.position.set(mix(i), mix(i + 1), mix(i + 2)); ball.rotation.x = mix(i + 3); const e = rp.e, P = rp.i.filter(n => n >= 0).map(n => G.men[n].m.root.position), mx = P.reduce((s, p) => s + p.x, 0) / P.length, mz = P.reduce((s, p) => s + p.z, 0) / P.length, w = rp.w + (rp.real * .05 - .1), y = e.low ? .75 : e.high ? 1.9 : 1.35, ly = e.low ? .5 : e.high ? 1.75 : 1, lx = mx; if (!e.name.includes('ライン')) { rp.cx += (mx - rp.cx) * Math.min(1, real * 7); rp.cz += (mz - rp.cz) * Math.min(1, real * 7); }
-  camera.position.set(clamp(rp.cx + Math.sin(w) * rp.far, -8.8, 8.8), y, clamp(rp.cz + Math.cos(w) * rp.far, FAR - 2.9, 2.9)); camera.fov = rp.tall ? 56 : 46; camera.updateProjectionMatrix(); camera.lookAt(rp.cx, ly - (rp.tall ? .25 : .12), rp.cz); G.men.forEach((p, n) => { if (!rp.i.includes(n)) { const q = p.m.root.position; p.m.root.visible = Math.hypot(q.x - camera.position.x, q.z - camera.position.z) > 1.9; } }); if (e.chip) { const s = e.chip(rp.t); if ($('chip').textContent !== s) $('chip').textContent = s; } feetShade(); hall2(real); light(rp.cx, rp.cz); renderAll(); watchSpeed(); return true;
+  camera.position.set(clamp(rp.cx + Math.sin(w) * rp.far, -8.8, 8.8), y, clamp(rp.cz + Math.cos(w) * rp.far, FAR - 2.9, 2.9)); camera.fov = rp.tall ? 56 : 46; camera.updateProjectionMatrix(); camera.lookAt(rp.cx, ly - (rp.tall ? .25 : .12), rp.cz); G.men.forEach((p, n) => { if (!rp.i.includes(n)) { const q = p.m.root.position; p.m.root.visible = Math.hypot(q.x - camera.position.x, q.z - camera.position.z) > 1.9; } }); if (e.chip) { const s = e.chip(rp.t); if ($('chip').textContent !== s) $('chip').textContent = s; } feetShade(); hall2(real); light(rp.cx, rp.cz); pickDetail(); renderAll(); watchSpeed(); return true;
 }
 
 /* 画面 */
@@ -1019,7 +1030,7 @@ function moveRef(dt) { // 審判の足
   ref.y = 1.72 + (calm ? 0 : Math.sin(ref.bob * 2) * .012 * Math.min(1, v / 3));
 }
 function aim() { camera.rotation.set(ref.pitch, ref.yaw, 0, 'YXZ'); camera.position.set(ref.x, ref.y, ref.z); const f = innerWidth / innerHeight < .8 ? 74 : 62; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
-function drawPlay(dt, real) { for (const p of G.men) pose(p, dt); ball.position.copy(B.p); if (B.last) { const v = t1.copy(B.p).sub(B.last); ball.rotation.x += (v.z || .01) * 4; } B.last = (B.last || vec()).copy(B.p); record(); feetShade(); hall2(real); light(B.p.x * .5, B.p.z * .6 + ref.z * .4); aim(); renderAll(); watchSpeed(); }
+function drawPlay(dt, real) { for (const p of G.men) pose(p, dt); ball.position.copy(B.p); if (B.last) { const v = t1.copy(B.p).sub(B.last); ball.rotation.x += (v.z || .01) * 4; } B.last = (B.last || vec()).copy(B.p); record(); feetShade(); hall2(real); light(B.p.x * .5, B.p.z * .6 + ref.z * .4); aim(); pickDetail(); renderAll(); watchSpeed(); }
 function turn2(dx, dy, k) { ref.yaw -= dx * k; ref.pitch = clamp(ref.pitch - dy * k, -1.1, .7); }
 
 /* 進行 */
@@ -1089,7 +1100,7 @@ function tick(real) {
 function fail(e) { console.error(e); $('title').hidden = true; $('fatal').hidden = false; }
 Promise.all([document.fonts.load('40px "Dela Gothic One"', '笛を吹け！審判に敬意3対').catch(() => {}), document.fonts.load('40px Anton', '0123456789WESTANIGHCUPOx').catch(() => {})]).then(() => {
   loading.onProgress = (u, n, all) => { $('wait').textContent = `準備中 ${Math.round(n / all * 100)}%`; }; let ok = false, done = false;
-  const ready = () => { if (ok) return; ok = true; try { guessQuality(); seatCrowd(); makeTeams(); title(); drawPlay(DT, DT); chooseQuality(); $('wait').hidden = true; $('tiers').hidden = false; before = performance.now(); requestAnimationFrame(loop); } catch (e) { fail(e); } };
+  const ready = () => { if (ok) return; ok = true; try { guessQuality(); seatCrowd(); makeTeams(); makeFar(); title(); drawPlay(DT, DT); chooseQuality(); $('wait').hidden = true; $('tiers').hidden = false; before = performance.now(); requestAnimationFrame(loop); } catch (e) { fail(e); } };
   loading.onLoad = () => { done = true; if (post) ready(); }; initView($('gl')); fitView(); addEventListener('resize', fitView); if (touch) document.body.classList.add('touch'); if (done) ready();
 }).catch(fail);
 </script>
