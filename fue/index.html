@@ -1148,7 +1148,7 @@ function judge() { // 見逃しと、つられなかったもの
   G.events = G.events.filter(e => !e.judged || G.t - e.t < 9); for (const e of G.events) { if (e.judged || G.t - e.t < WINDOW) continue; e.judged = true; if (e.cls) { log.miss++; gain(GAIN.miss); boo = 1.6; Sound.play('groan', null, .55); buzz(40); tip(`見逃し：${called(e.a)}の${e.name}`, 2.6); if (trust <= 0) return finish(); } else { log.bait++; gain(GAIN.bait); } }
 }
 function blow() { if (mode !== 'live' || paused) return; buzz(60); Sound.play('whistle', null, .75); call = { t: G.t }; setMode('blown'); timer = .28; $('whistle').classList.add('down'); setTimeout(() => $('whistle').classList.remove('down'), 200); }
-function ask() { stopPlay(ref); const L = G.events.filter(e => !e.judged && G.t - e.t < WINDOW + .3); call.e = L.filter(e => e.cls).pop() || L.pop() || null; setMode('choose'); if (document.pointerLockElement) document.exitPointerLock(); }
+function ask() { stopPlay(ref); hud(); const L = G.events.filter(e => !e.judged && G.t - e.t < WINDOW + .3); call.e = L.filter(e => e.cls).pop() || L.pop() || null; setMode('choose'); if (document.pointerLockElement) document.exitPointerLock(); }
 function decide(c) {
   if (mode !== 'choose') return; const e = call.e; lock(); if (e) { e.judged = true; cut(e); } let head, cls;
   if (!e) { log.none++; gain(GAIN.none); boo = 1.6; Sound.play('groan', null, .6); setMode('dead'); timer = 1.7; word('反則は起きていない', 'bad'); return; }
